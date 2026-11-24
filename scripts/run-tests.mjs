@@ -41,7 +41,7 @@ runCommand(process.execPath, [
   path.join("scripts", "test-grade-engine.mts"),
 ]);
 
-console.log("\n2/2 Compilando y ejecutando pruebas del conector SAPRED...");
+console.log("\n2/3 Compilando y ejecutando pruebas del conector SAPRED y Generador de Conceptos Awá...");
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "edumanager-sapred-test-"));
 
 try {
@@ -57,6 +57,10 @@ try {
     path.join(projectRoot, "scripts", "test-sapred-connector.mts"),
     "utf8"
   );
+  const rawConceptsTest = fs.readFileSync(
+    path.join(projectRoot, "scripts", "test-awa-concepts.mts"),
+    "utf8"
+  );
   const relSrcDir = path
     .relative(tempDir, path.join(projectRoot, "src"))
     .replace(/\\/g, "/");
@@ -66,9 +70,13 @@ try {
   const rewrittenTest = rawTest
     .replace(/from\s+["']\.\.\/src\/([^"']+)["']/g, `from "${relSrcDir}/$1"`)
     .replace(/["']scratch\/ING_NOTAS\.XLS["']/g, JSON.stringify(absScratchXls));
+  const rewrittenConceptsTest = rawConceptsTest
+    .replace(/from\s+["']\.\.\/src\/([^"']+)["']/g, `from "${relSrcDir}/$1"`);
 
   const tempTestTs = path.join(tempDir, "test-sapred-connector.ts");
+  const tempConceptsTestTs = path.join(tempDir, "test-awa-concepts.ts");
   fs.writeFileSync(tempTestTs, rewrittenTest, "utf8");
+  fs.writeFileSync(tempConceptsTestTs, rewrittenConceptsTest, "utf8");
 
   const tempTsConfigPath = path.join(tempDir, "tsconfig.test.json");
   const testOutDir = path.join(tempDir, "out");
@@ -92,7 +100,7 @@ try {
             "*": ["node_modules/*", "node_modules/@types/*"],
           },
         },
-        files: [tempTestTs],
+        files: [tempTestTs, tempConceptsTestTs],
       },
       null,
       2
@@ -111,6 +119,18 @@ try {
   }
 
   runCommand(process.execPath, [compiledTestPath], {
+    NODE_PATH: path.join(projectRoot, "node_modules"),
+  });
+
+  console.log("\n3/3 Ejecutando pruebas del Generador de Conceptos Awá...");
+  const compiledConceptsPath = findFileRecursive(
+    testOutDir,
+    "test-awa-concepts.js"
+  );
+  if (!compiledConceptsPath) {
+    throw new Error("No se encontró el archivo compilado test-awa-concepts.js");
+  }
+  runCommand(process.execPath, [compiledConceptsPath], {
     NODE_PATH: path.join(projectRoot, "node_modules"),
   });
 } finally {

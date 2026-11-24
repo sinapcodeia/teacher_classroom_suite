@@ -22,6 +22,7 @@ import { db } from "@/lib/firebase";
 import RadarCompetencias from "@/components/curriculum/RadarCompetencias";
 import PiarAdaptationModal from "@/components/curriculum/PiarAdaptationModal";
 import LecturasTejido from "@/components/curriculum/LecturasTejido";
+import ConceptosGenerator from "@/components/curriculum/ConceptosGenerator";
 import DidacticLoader from "@/components/layout/DidacticLoader";
 
 export default function CurriculumPage() {
@@ -51,7 +52,18 @@ export default function CurriculumPage() {
   const [feedback, setFeedback] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const [generations, setGenerations] = useState<any[]>([]);
-  const [curriculumTab, setCurriculumTab] = useState<"planner" | "readings">("planner");
+  const [curriculumTab, setCurriculumTab] = useState<"planner" | "readings" | "concepts">("planner");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (tab === "conceptos" || tab === "concepts") {
+      setCurriculumTab("concepts");
+    } else if (tab === "lecturas" || tab === "readings") {
+      setCurriculumTab("readings");
+    }
+  }, []);
   const [isPiarOpen, setIsPiarOpen] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<{
     id?: string;
@@ -1010,6 +1022,15 @@ Meta evaluada: ${saberText}
                   >
                     Lecturas del Tejido
                   </button>
+                  <button
+                    onClick={() => setCurriculumTab("concepts")}
+                    className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${
+                      curriculumTab === "concepts" ? "bg-emerald-700 text-white shadow-md" : "text-emerald-700 hover:bg-emerald-50"
+                    }`}
+                  >
+                    <Sparkles size={13} />
+                    Generar Conceptos
+                  </button>
                 </div>
 
                 <button
@@ -1023,6 +1044,8 @@ Meta evaluada: ${saberText}
 
               {curriculumTab === "readings" ? (
                 <LecturasTejido grade={selectedGrade} subject={selectedSubject} onPrint={handlePrintModule} />
+              ) : curriculumTab === "concepts" ? (
+                <ConceptosGenerator activeCurriculum={activeCurriculum} grade={selectedGrade} subject={selectedSubject} />
               ) : (
                 <>
                   <div className="mb-8">

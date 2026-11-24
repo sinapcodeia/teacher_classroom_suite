@@ -101,6 +101,12 @@ service cloud.firestore {
       allow write: if isActiveUser();
     }
 
+    // ── CONCEPTOS HUMANIZADOS DEL TEJIDO (/pedagogical_concepts/{docId}) ──
+    match /pedagogical_concepts/{docId} {
+      allow read: if isActiveUser();
+      allow write: if isActiveUser();
+    }
+
     // ── MASTER DATA (/masterData/{docId}) ─────────────────────────────────
     match /masterData/{docId} {
       allow read: if isActiveUser();

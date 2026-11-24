@@ -839,6 +839,13 @@ export default function GradesReportPage() {
               >
                 <FileSpreadsheet size={15} /> Conector SAPRED (.XLS)
               </button>
+              <Link
+                href="/curriculo?tab=conceptos"
+                className="flex-1 md:flex-none justify-center px-4 py-3 md:p-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-lg shadow-teal-700/20 hover:scale-[1.02] transition-all flex items-center gap-2"
+                title="Generar conceptos humanizados Awá (Kuisha Wari, Wari, Pichin Wai, Makas Wai) por período del Tejido"
+              >
+                <FileText size={15} /> Generar Conceptos
+              </Link>
               <div className="flex flex-wrap sm:flex-nowrap items-center justify-between w-full sm:w-auto bg-rose-50 border border-rose-200 rounded-xl md:rounded-2xl p-1 gap-1 shadow-sm">
                 <select
                   value={riskScope}
