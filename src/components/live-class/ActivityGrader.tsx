@@ -4,9 +4,10 @@ import { normalizeGrade, parseFlexibleFloat, matchStudentCourse } from "@/lib/co
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import React from "react";
 import { useApp } from "@/context/AppContext";
+import { isActivePeriodLocked } from "@/lib/periodLock";
 import {
   Save, Award, FileText, CheckCircle2, List, User,
-  ChevronLeft, ChevronRight, AlertTriangle, Zap, Search, X
+  ChevronLeft, ChevronRight, AlertTriangle, Zap, Search, X, Lock
 } from "lucide-react";
 
 interface ActivityGraderProps {
@@ -413,6 +414,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
   }, [searchedStudents]);
 
   const handleSaveAll = async () => {
+    if (isActivePeriodLocked(masterData)) {
+      return alert("🔒 El período actual o el año escolar está cerrado. No se pueden modificar ni agregar calificaciones.");
+    }
     if (!activityTitle.trim()) {
       setTitleError(true);
       titleInputRef.current?.focus();
@@ -495,6 +499,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
   };
 
   const handleSaveAndNext = async () => {
+    if (isActivePeriodLocked(masterData)) {
+      return alert("🔒 El período actual o el año escolar está cerrado. No se pueden modificar ni agregar calificaciones.");
+    }
     if (!activityTitle.trim()) {
       setTitleError(true);
       titleInputRef.current?.focus();
@@ -827,11 +834,11 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
           </div>
           <button
             onClick={handleSaveAll}
-            disabled={isSaving || gradedCount === 0}
+            disabled={isSaving || gradedCount === 0 || isActivePeriodLocked(masterData)}
             className="ml-4 px-6 py-2.5 bg-primary text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-105 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2"
           >
-            <Save size={14} />
-            {isSaving ? "Guardando…" : "Guardar Todo"}
+            {isActivePeriodLocked(masterData) ? <Lock size={14} /> : <Save size={14} />}
+            {isActivePeriodLocked(masterData) ? "Solo Lectura" : isSaving ? "Guardando…" : "Guardar Todo"}
           </button>
         </div>
 

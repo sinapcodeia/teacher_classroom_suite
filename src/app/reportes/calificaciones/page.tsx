@@ -9,8 +9,9 @@ import { APP_NAME, APP_EDITION, APP_BRAND } from "@/lib/constants";
 import { 
   Printer, ArrowLeft, Download, FileSpreadsheet, 
   Loader2, AlertTriangle, FileWarning, ClipboardCheck, 
-  Upload, X, Check, FileText, Award, ArrowUpDown 
+  Upload, X, Check, FileText, Award, ArrowUpDown, Lock 
 } from "lucide-react";
+import { getPeriodLockBanner } from "@/lib/periodLock";
 import Link from "next/link";
 import RoleGuard from "@/components/shared/RoleGuard";
 import nextDynamic from "next/dynamic";
@@ -23,10 +24,11 @@ interface EditableGradeCellProps {
   studentId: string;
   col: any;
   initialVal: string;
+  disabled?: boolean;
   onSave: (studentId: string, col: any, val: string) => Promise<void>;
 }
 
-const EditableGradeCell = React.memo(({ studentId, col, initialVal, onSave }: EditableGradeCellProps) => {
+const EditableGradeCell = React.memo(({ studentId, col, initialVal, disabled, onSave }: EditableGradeCellProps) => {
   const [val, setVal] = useState(initialVal);
 
   useEffect(() => {
@@ -71,11 +73,12 @@ const EditableGradeCell = React.memo(({ studentId, col, initialVal, onSave }: Ed
       type="text"
       inputMode="decimal"
       value={val}
+      disabled={disabled}
       onChange={handleChange}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       placeholder="—"
-      className={`w-full h-full text-center bg-transparent border-none outline-none font-bold p-0 text-[8px] md:text-[9px] focus:bg-primary/5 focus:ring-1 focus:ring-primary/30 transition-colors ${
+      className={`w-full h-full text-center bg-transparent border-none outline-none font-bold p-0 text-[8px] md:text-[9px] focus:bg-primary/5 focus:ring-1 focus:ring-primary/30 transition-colors disabled:cursor-not-allowed disabled:opacity-75 ${
         isLow ? "text-red-600 font-extrabold" : "text-on-surface"
       } print:placeholder-transparent`}
     />
@@ -94,6 +97,10 @@ export default function GradesReportPage() {
   const [selectedCurso, setSelectedCurso] = useState("TODOS");
   const [selectedSubject, setSelectedSubject] = useState("TECNOLOGÍA");
   const [selectedPeriod, setSelectedPeriod] = useState(masterData.activePeriod || "p2");
+  const periodLockBanner = useMemo(
+    () => getPeriodLockBanner(masterData, selectedPeriod),
+    [masterData, selectedPeriod]
+  );
   const [riskScope, setRiskScope] = useState<"subject" | "subject_final" | "period_all" | "final_all">("subject");
   const [mounted, setMounted] = useState(false);
 
@@ -896,12 +903,30 @@ export default function GradesReportPage() {
                   <AlertTriangle size={14} /> Perdiendo / Sin Notas
                 </button>
               </div>
-              <button onClick={() => setIsImportOpen(true)} className="flex-1 md:flex-none justify-center px-4 py-3 md:p-4 bg-indigo-600 hover:bg-indigo-750 text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:scale-[1.02] transition-all flex items-center gap-2">
-                <Upload size={15} /> Subir Notas
+              <button
+                disabled={periodLockBanner.locked}
+                onClick={() => { if (!periodLockBanner.locked) setIsImportOpen(true); }}
+                title={periodLockBanner.locked ? "Período o año cerrado: no se pueden subir notas" : "Importar notas desde Excel o CSV"}
+                className="flex-1 md:flex-none justify-center px-4 py-3 md:p-4 bg-indigo-600 hover:bg-indigo-750 text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:scale-[1.02] transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
+              >
+                {periodLockBanner.locked ? <Lock size={15} /> : <Upload size={15} />}
+                {periodLockBanner.locked ? "Solo Lectura" : "Subir Notas"}
               </button>
             </div>
         </div>
       </div>
+
+      {periodLockBanner.locked && (
+        <div className="max-w-[1200px] mx-auto mb-6 p-4 md:p-5 bg-rose-50 border-2 border-rose-200 rounded-2xl md:rounded-3xl flex items-start gap-3.5 print:hidden shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+            <Lock size={18} />
+          </div>
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-rose-950">{periodLockBanner.title}</p>
+            <p className="text-xs text-rose-800 mt-0.5">{periodLockBanner.description}</p>
+          </div>
+        </div>
+      )}
 
       {/* Centro de Control de Alertas y Novedades de Calificaciones */}
       {alertStats.totalCount > 0 ? (
@@ -1106,6 +1131,7 @@ export default function GradesReportPage() {
                           studentId={st.id}
                           col={col}
                           initialVal={val}
+                          disabled={periodLockBanner.locked}
                           onSave={handleGradeCellChange}
                         />
                       )}

@@ -16,9 +16,10 @@ const EvaluatedActivitiesSummary = nextDynamic(() => import("@/components/live-c
 const ClassInsights = nextDynamic(() => import("@/components/live-class/ClassInsights"), { ssr: false });
 const GradebookManager = nextDynamic(() => import("@/components/live-class/GradebookManager"), { ssr: false });
 const SessionReminders = nextDynamic(() => import("@/components/live-class/SessionReminders"), { ssr: false });
-import { HardDrive, LayoutDashboard, LayoutGrid, FileSpreadsheet, GraduationCap, Layers, AlertCircle, ChevronRight } from "lucide-react";
+import { HardDrive, LayoutDashboard, LayoutGrid, FileSpreadsheet, GraduationCap, Layers, AlertCircle, ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
+import { getPeriodLockBanner } from "@/lib/periodLock";
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -242,6 +243,7 @@ function LiveClassPageContent() {
     });
   }, [myStudents, selectedGrado, selectedCurso]);
   const normalizedGradeForCurriculum = normalizeGrade(selectedGrado === "TODOS" ? "1" : selectedGrado);
+  const periodLock = useMemo(() => getPeriodLockBanner(masterData), [masterData]);
 
   if (!mounted) return null;
 
@@ -316,6 +318,30 @@ function LiveClassPageContent() {
             </div>
           </div>
         </div>
+
+        {periodLock.locked && (
+          <div className="mb-8 p-5 md:p-6 bg-rose-50 border-2 border-rose-200 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-md">
+                <Lock size={20} />
+              </div>
+              <div>
+                <h2 className="text-xs md:text-sm font-black uppercase tracking-wider text-rose-950">
+                  {periodLock.title}
+                </h2>
+                <p className="text-xs text-rose-800 mt-1 leading-relaxed">
+                  {periodLock.description}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/reportes/calificaciones"
+              className="px-5 py-3 bg-rose-700 hover:bg-rose-800 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shrink-0 text-center transition-all shadow-md"
+            >
+              Ver Reportes y Boletines
+            </Link>
+          </div>
+        )}
 
         {studentsLoading ? (
           <div className="lg:col-span-12 py-32 flex flex-col items-center gap-4">

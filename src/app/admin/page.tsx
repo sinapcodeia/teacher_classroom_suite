@@ -21,7 +21,7 @@ import { parseSpreadsheetFileToObjects, downloadRowsAsExcel, SPREADSHEET_ACCEPT 
 import { 
   Users, Book, GraduationCap, ShieldCheck, 
   Trash2, Upload, ArrowLeft, CheckCircle, X, Baby, RotateCcw, Clock, FileDown,
-  BarChart3, LayoutGrid, Key, ShieldAlert, Mail, UserPlus, Fingerprint, Plus, Loader2, Search, Pencil
+  BarChart3, LayoutGrid, Key, ShieldAlert, Mail, UserPlus, Fingerprint, Plus, Loader2, Search, Pencil, Lock, Unlock
 } from "lucide-react";
 import Link from "next/link";
 import RoleGuard from "@/components/shared/RoleGuard";
@@ -32,7 +32,8 @@ export default function AdminPage() {
   const { 
     masterData, updateMasterData, students, 
     profile, allUsers, refreshUsers, updateUserRole, createEmailUser,
-    importStudents, removeStudent, removeMasterItem, updateStudent, updateMasterItem
+    importStudents, removeStudent, removeMasterItem, updateStudent, updateMasterItem,
+    togglePeriodStatus, setActivePeriod
   } = useApp();
 
   
@@ -549,7 +550,79 @@ export default function AdminPage() {
 
           <div className="lg:col-span-9 space-y-10 animate-fade-in-up">
             {activeTab === "stats" ? (
-              <StatisticsDashboard />
+              <div className="space-y-8">
+                <div className="bg-white rounded-[2.5rem] p-6 md:p-8 shadow-xl border border-outline-variant/30 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                      <h3 className="text-sm font-black uppercase tracking-widest text-on-surface flex items-center gap-2">
+                        <Lock size={16} className="text-primary" /> Control de Períodos Académicos y Cierre Anual
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Al cerrar el <strong>Periodo 3 (Final)</strong>, todo el sistema entra en modo solo lectura para docentes (sin clases, asistencia ni cambios de notas).
+                      </p>
+                    </div>
+                    {masterData.periodStatus?.p3 === "closed" && (
+                      <span className="px-3 py-1.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-black uppercase tracking-wider shrink-0 self-start">
+                        Año Escolar Cerrado
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {[
+                      { id: "p1", label: "Periodo 1 · Maza T+T" },
+                      { id: "p2", label: "Periodo 2 · Pas T+T" },
+                      { id: "p3", label: "Periodo 3 · Kutña T+T (Final)" },
+                    ].map(p => {
+                      const isClosed = masterData.periodStatus?.[p.id] === "closed";
+                      const isActive = masterData.activePeriod === p.id;
+                      return (
+                        <div key={p.id} className={`p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 ${isClosed ? "bg-rose-50/50 border-rose-200" : isActive ? "bg-emerald-50/50 border-emerald-300" : "bg-slate-50 border-slate-200"}`}>
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-black text-on-surface">{p.label}</span>
+                              {isActive && (
+                                <span className="px-2 py-0.5 bg-emerald-600 text-white rounded-full text-[9px] font-black uppercase">Activo</span>
+                              )}
+                            </div>
+                            <p className={`text-[11px] font-bold mt-1 ${isClosed ? "text-rose-700" : "text-emerald-700"}`}>
+                              Estado: {isClosed ? "CERRADO (Solo Lectura)" : "ABIERTO"}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextStatus = isClosed ? "open" : "closed";
+                                const msg = nextStatus === "closed"
+                                  ? `¿Confirmas CERRAR oficialmente ${p.label}?${p.id === "p3" ? " Esto cerrará el Año Escolar y bloqueará clases y calificaciones." : ""}`
+                                  : `¿Confirmas REABRIR oficialmente ${p.label} para modificaciones?`;
+                                if (window.confirm(msg)) {
+                                  togglePeriodStatus(p.id, nextStatus);
+                                }
+                              }}
+                              className={`flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${isClosed ? "bg-amber-500 hover:bg-amber-600 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"}`}
+                            >
+                              {isClosed ? <Unlock size={12} /> : <Lock size={12} />}
+                              {isClosed ? "Reabrir" : "Cerrar"}
+                            </button>
+                            {!isActive && !isClosed && (
+                              <button
+                                type="button"
+                                onClick={() => setActivePeriod(p.id)}
+                                className="py-2 px-3 rounded-xl bg-white border border-slate-200 hover:border-primary text-[10px] font-black uppercase text-slate-700"
+                              >
+                                Activar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <StatisticsDashboard />
+              </div>
             ) : activeTab === "users" ? (
               <div className="bg-white rounded-[3.5rem] shadow-2xl border border-outline-variant/30 overflow-hidden min-h-[700px]">
                 <div className="bg-on-surface text-white px-10 py-8 flex items-center justify-between">

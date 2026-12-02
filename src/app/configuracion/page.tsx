@@ -14,7 +14,7 @@ import {
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import DatabaseBackup from "@/components/shared/DatabaseBackup";
-import { normalizeGrade } from "@/lib/constants";
+import { normalizeGrade, matchStudentCourse } from "@/lib/constants";
 import { parseSpreadsheetFileToObjects, SPREADSHEET_ACCEPT } from "@/lib/spreadsheetUtils";
 import {
   downloadScheduleTemplate,
@@ -346,41 +346,112 @@ export default function ConfiguracionPage() {
   const [blocks, setBlocks] = useState<ScheduleBlock[]>(profile.weeklySchedule || []);
   const [jornada] = useState<Jornada>("MAÑANA");
 
-  // Impresión
-  const isDocente = profile.role === "DOCENTE";
+  // Impresión (Modular: soporta modo un solo docente con/sin horario y modo institución)
+  const isDocente = (profile.role === "DOCENTE" || profile.role === "DOCENTE_DIRECTOR") && !profile.isSuperAdmin;
+  const isPureDocente = profile.role === "DOCENTE" && !profile.isSuperAdmin;
 
-  const printCoursesList = useMemo(() => {
-    if (isDocente) {
-      return profile.teachingCourses && profile.teachingCourses.length > 0
-        ? profile.teachingCourses
-        : [...new Set(blocks.map(b => b.course))];
-    }
-    return masterData.courses;
-  }, [isDocente, profile.teachingCourses, blocks, masterData.courses]);
+  const normalizeCourseOption = useCallback((raw: string) => {
+    const upper = String(raw || "").trim().toUpperCase();
+    const match = upper.match(/[-._]([A-Z0-9]+)$/);
+    return match ? match[1] : upper;
+  }, []);
+
+  const getCurrentIsoWeek = () => {
+    const now = new Date();
+    const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  };
 
   const printGradesList = useMemo(() => {
+    const fromStudents = [...new Set(students.filter(s => s.isActive !== false).map(s => normalizeGrade(s.grado)))].filter(Boolean);
     if (isDocente) {
-      return profile.teachingGrades && profile.teachingGrades.length > 0
-        ? profile.teachingGrades
-        : [...new Set(blocks.map(b => b.grade))];
+      const fromBlocks = blocks.map(b => normalizeGrade(b.grade)).filter(Boolean);
+      const fromProfile = (profile.teachingGrades || []).map(g => normalizeGrade(g)).filter(Boolean);
+      const fromDirector = profile.directorGrado ? [normalizeGrade(profile.directorGrado)] : [];
+      const merged = [...new Set([...fromBlocks, ...fromProfile, ...fromDirector])];
+      if (merged.length > 0) return merged.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     }
-    return masterData.grades;
-  }, [isDocente, profile.teachingGrades, blocks, masterData.grades]);
+    const base = fromStudents.length > 0 ? fromStudents : (masterData.grades || []).map(g => normalizeGrade(g));
+    return [...new Set(base)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [isDocente, blocks, profile.teachingGrades, profile.directorGrado, masterData.grades, students]);
+
+  const [printGrade, setPrintGrade] = useState("");
+  const [printCourse, setPrintCourse] = useState("");
+  const [printAttGrade, setPrintAttGrade] = useState("");
+  const [printAttCourse, setPrintAttCourse] = useState("");
+  const [printSubject, setPrintSubject] = useState("");
+  const [printWeek, setPrintWeek] = useState(getCurrentIsoWeek);
+
+  const getCoursesForGrade = useCallback(
+    (targetGrade: string) => {
+      const normG = normalizeGrade(targetGrade);
+      const fromStudents = students
+        .filter(s => s.isActive !== false && (!targetGrade || normalizeGrade(s.grado) === normG))
+        .map(s => normalizeCourseOption(s.curso))
+        .filter(Boolean);
+
+      if (isDocente && blocks.length > 0) {
+        const fromBlocks = blocks
+          .filter(b => !targetGrade || normalizeGrade(b.grade) === normG)
+          .map(b => normalizeCourseOption(b.course))
+          .filter(Boolean);
+        if (profile.directorCurso && (!targetGrade || normalizeGrade(profile.directorGrado) === normG)) {
+          fromBlocks.push(normalizeCourseOption(profile.directorCurso));
+        }
+        const uniqueBlocks = [...new Set(fromBlocks)].filter(Boolean);
+        if (uniqueBlocks.length > 0) {
+          return uniqueBlocks.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        }
+      }
+
+      const fallback = fromStudents.length > 0
+        ? fromStudents
+        : (masterData.courses || []).map(c => normalizeCourseOption(c));
+
+      return [...new Set(fallback)].filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    },
+    [students, blocks, isDocente, profile.directorCurso, profile.directorGrado, masterData.courses, normalizeCourseOption]
+  );
+
+  const printCoursesList = useMemo(() => getCoursesForGrade(printGrade), [getCoursesForGrade, printGrade]);
+  const printAttCoursesList = useMemo(() => getCoursesForGrade(printAttGrade), [getCoursesForGrade, printAttGrade]);
 
   const printSubjectsList = useMemo(() => {
-    if (isDocente) {
-      return profile.teachingSubjectsList && profile.teachingSubjectsList.length > 0
-        ? profile.teachingSubjectsList
-        : [...new Set(blocks.map(b => b.subject))];
+    if (isDocente && blocks.length > 0) {
+      const normG = normalizeGrade(printAttGrade);
+      const fromSelectedGrade = [...new Set(
+        blocks
+          .filter(b =>
+            (!printAttGrade || normalizeGrade(b.grade) === normG) &&
+            (!printAttCourse || printAttCourse === "TODOS" || matchStudentCourse(b.course, printAttCourse, b.grade, printAttGrade))
+          )
+          .map(b => b.subject)
+          .filter(Boolean)
+      )];
+      if (fromSelectedGrade.length > 0) return fromSelectedGrade;
+
+      const fromBlocks = [...new Set(blocks.map(b => b.subject).filter(Boolean))];
+      if (fromBlocks.length > 0) return fromBlocks;
     }
-    return masterData.subjects;
-  }, [isDocente, profile.teachingSubjectsList, blocks, masterData.subjects]);
+    if (isDocente && profile.teachingSubjectsList && profile.teachingSubjectsList.length > 0) {
+      return profile.teachingSubjectsList;
+    }
+    return masterData.subjects || [];
+  }, [isDocente, blocks, profile.teachingSubjectsList, masterData.subjects, printAttGrade, printAttCourse]);
 
-  const [printCourse, setPrintCourse] = useState("");
-  const [printGrade,  setPrintGrade]  = useState("");
-  const [printSubject, setPrintSubject] = useState("");
+  useEffect(() => {
+    if (printGradesList.length > 0 && (!printGrade || !printGradesList.includes(printGrade))) {
+      setPrintGrade(printGradesList[0]);
+    }
+    if (printGradesList.length > 0 && (!printAttGrade || !printGradesList.includes(printAttGrade))) {
+      setPrintAttGrade(printGradesList[0]);
+    }
+  }, [printGradesList, printGrade, printAttGrade]);
 
-  // Sync selection values when list updates
   useEffect(() => {
     if (printCoursesList.length > 0 && (!printCourse || !printCoursesList.includes(printCourse))) {
       setPrintCourse(printCoursesList[0]);
@@ -388,10 +459,10 @@ export default function ConfiguracionPage() {
   }, [printCoursesList, printCourse]);
 
   useEffect(() => {
-    if (printGradesList.length > 0 && (!printGrade || !printGradesList.includes(printGrade))) {
-      setPrintGrade(printGradesList[0]);
+    if (printAttCoursesList.length > 0 && (!printAttCourse || (printAttCourse !== "TODOS" && !printAttCoursesList.includes(printAttCourse)))) {
+      setPrintAttCourse(printAttCoursesList[0]);
     }
-  }, [printGradesList, printGrade]);
+  }, [printAttCoursesList, printAttCourse]);
 
   useEffect(() => {
     if (printSubjectsList.length > 0 && (!printSubject || !printSubjectsList.includes(printSubject))) {
@@ -788,19 +859,24 @@ export default function ConfiguracionPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Por Curso */}
                   <div className="p-6 rounded-2xl border border-gray-100 bg-gray-50">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3">Listado por Curso</p>
-                    <select value={printCourse} onChange={e => setPrintCourse(e.target.value)} disabled={printCoursesList.length === 0} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-3 font-semibold focus:outline-none bg-white disabled:opacity-50">
-                      {printCoursesList.map(c => <option key={c}>{c}</option>)}
-                    </select>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3">Listado por Grado y Curso</p>
+                    <div className="grid grid-cols-2 gap-2 mb-3">
+                      <select value={printGrade} onChange={e => setPrintGrade(e.target.value)} disabled={printGradesList.length === 0} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none bg-white disabled:opacity-50">
+                        {printGradesList.map(g => <option key={g} value={g}>Grado {g}</option>)}
+                      </select>
+                      <select value={printCourse} onChange={e => setPrintCourse(e.target.value)} disabled={printCoursesList.length === 0} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none bg-white disabled:opacity-50">
+                        {printCoursesList.map(c => <option key={c} value={c}>Curso {c}</option>)}
+                      </select>
+                    </div>
                     <button 
-                      onClick={() => printStudentsByCourse(students as Parameters<typeof printStudentsByCourse>[0], printCourse, teacherName)}
-                      disabled={printCoursesList.length === 0}
+                      onClick={() => printStudentsByCourse(students as Parameters<typeof printStudentsByCourse>[0], printCourse, teacherName, printGrade)}
+                      disabled={printCoursesList.length === 0 || printGradesList.length === 0}
                       className="w-full flex items-center justify-center gap-2 py-3 bg-blue-600 text-white rounded-xl text-[11px] font-black uppercase disabled:opacity-40 disabled:pointer-events-none transition-all">
                       <Printer size={14} /> Imprimir
                     </button>
                   </div>
-                  {/* Por Grado - Solo Administradores */}
-                  {!isDocente && (
+                  {/* Por Grado - Administradores y Directores de Grupo */}
+                  {!isPureDocente && (
                     <div className="p-6 rounded-2xl border border-gray-100 bg-gray-50">
                       <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3">Listado por Grado</p>
                       <select value={printGrade} onChange={e => setPrintGrade(e.target.value)} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-3 font-semibold focus:outline-none bg-white">
@@ -812,20 +888,35 @@ export default function ConfiguracionPage() {
                       </button>
                     </div>
                   )}
-                  {/* Planilla Asistencia */}
+                  {/* Planilla Asistencia Semanal */}
                   <div className="p-6 rounded-2xl border border-gray-100 bg-gray-50">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3">Planilla de Asistencia</p>
-                    <select value={printCourse} onChange={e => setPrintCourse(e.target.value)} disabled={printCoursesList.length === 0} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-2 font-semibold focus:outline-none bg-white disabled:opacity-50">
-                      {printCoursesList.map(c => <option key={c}>{c}</option>)}
+                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3">Planilla Semanal de Asistencia (Lun – Vie)</p>
+                    <div className="grid grid-cols-2 gap-2 mb-2">
+                      <select value={printAttGrade} onChange={e => setPrintAttGrade(e.target.value)} disabled={printGradesList.length === 0} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none bg-white disabled:opacity-50" aria-label="Grado para planilla de asistencia">
+                        {printGradesList.map(g => <option key={g} value={g}>Grado {g}</option>)}
+                      </select>
+                      <select value={printAttCourse} onChange={e => setPrintAttCourse(e.target.value)} disabled={printAttCoursesList.length === 0} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none bg-white disabled:opacity-50" aria-label="Curso para planilla de asistencia">
+                        {printAttCoursesList.map(c => <option key={c} value={c}>Curso {c}</option>)}
+                        {printAttCoursesList.length > 1 && <option value="TODOS">Todos los cursos</option>}
+                      </select>
+                    </div>
+                    <select value={printSubject} onChange={e => setPrintSubject(e.target.value)} disabled={printSubjectsList.length === 0} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-2 font-semibold focus:outline-none bg-white disabled:opacity-50" aria-label="Materia para planilla de asistencia">
+                      {printSubjectsList.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
-                    <select value={printSubject} onChange={e => setPrintSubject(e.target.value)} disabled={printSubjectsList.length === 0} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-3 font-semibold focus:outline-none bg-white disabled:opacity-50">
-                      {printSubjectsList.map(s => <option key={s}>{s}</option>)}
-                    </select>
+                    <div className="mb-3">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1">Semana a imprimir</label>
+                      <input
+                        type="week"
+                        value={printWeek}
+                        onChange={e => setPrintWeek(e.target.value)}
+                        className="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm font-semibold focus:outline-none bg-white"
+                      />
+                    </div>
                     <button 
-                      onClick={() => printAttendanceSheet(students as Parameters<typeof printAttendanceSheet>[0], printCourse, teacherName, printSubject)}
-                      disabled={printCoursesList.length === 0 || printSubjectsList.length === 0}
+                      onClick={() => printAttendanceSheet(students as Parameters<typeof printAttendanceSheet>[0], printAttCourse, teacherName, printSubject, printWeek, printAttGrade)}
+                      disabled={printAttCoursesList.length === 0 || printSubjectsList.length === 0 || printGradesList.length === 0}
                       className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-600 text-white rounded-xl text-[11px] font-black uppercase disabled:opacity-40 disabled:pointer-events-none transition-all">
-                      <Printer size={14} /> Imprimir
+                      <Printer size={14} /> Imprimir Planilla Semanal
                     </button>
                   </div>
                   {/* Mi Horario Semanal */}

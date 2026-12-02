@@ -4,9 +4,10 @@ import { normalizeGrade, parseFlexibleFloat, matchStudentCourse } from "@/lib/co
 import { useState, useMemo, useEffect } from "react";
 import { 
   CheckCircle, XCircle, Clock, Save, Filter, 
-  GraduationCap, Cake, MessageSquare, Star, AlertTriangle, BellRing, AlertCircle
+  GraduationCap, Cake, MessageSquare, Star, AlertTriangle, BellRing, AlertCircle, Lock
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { isActivePeriodLocked } from "@/lib/periodLock";
 import StudentProfileModal from "@/components/shared/StudentProfileModal";
 
 interface AttendanceListProps {
@@ -17,7 +18,8 @@ interface AttendanceListProps {
 }
 
 export default function AttendanceList({ subjectId, grade, course, onSelectCourse }: AttendanceListProps) {
-  const { myStudents, subjects, addGrade, saveDailyAttendance, addAgendaNote, agendaNotes, updateAgendaNote } = useApp();
+  const { myStudents, subjects, addGrade, saveDailyAttendance, addAgendaNote, agendaNotes, updateAgendaNote, masterData } = useApp();
+  const isClassLocked = isActivePeriodLocked(masterData);
   const [isAlreadySaved, setIsAlreadySaved] = useState(false);
   const [existingNoteId, setExistingNoteId] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
@@ -267,8 +269,8 @@ export default function AttendanceList({ subjectId, grade, course, onSelectCours
         <div className="bg-surface-container-low px-4 md:px-8 py-4 md:py-5 border-b border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-4">
            <h3 className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-on-surface-variant text-center md:text-left">Panel de Control de Aula</h3>
            <div className="flex flex-row flex-wrap items-center justify-center gap-2 md:gap-3">
-             <button onClick={() => { const u = {...attendance}; filteredStudents.forEach(s => u[s.id] = 'present'); setAttendance(u); saveDraftLocally(u); setHasUnsavedChanges(true); }} className="flex-1 md:flex-none justify-center px-3 md:px-6 py-3 bg-secondary/10 text-secondary rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-white transition-all flex items-center gap-2"><CheckCircle size={14} /> Todos Presentes</button>
-             <button onClick={() => setShowEndClassModal(true)} className="flex-1 md:flex-none justify-center px-3 md:px-8 py-3 bg-primary text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-xl hover:scale-105 transition-all flex items-center gap-2"><Save size={14} /> {isAlreadySaved ? "Actualizar" : "Finalizar"}</button>
+             <button disabled={isClassLocked} onClick={() => { if (isClassLocked) return; const u = {...attendance}; filteredStudents.forEach(s => u[s.id] = 'present'); setAttendance(u); saveDraftLocally(u); setHasUnsavedChanges(true); }} className="flex-1 md:flex-none justify-center px-3 md:px-6 py-3 bg-secondary/10 text-secondary rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-white transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none"><CheckCircle size={14} /> Todos Presentes</button>
+             <button disabled={isClassLocked} onClick={() => { if (!isClassLocked) setShowEndClassModal(true); }} className="flex-1 md:flex-none justify-center px-3 md:px-8 py-3 bg-primary text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-xl hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none">{isClassLocked ? <Lock size={14} /> : <Save size={14} />} {isClassLocked ? "Solo Lectura" : isAlreadySaved ? "Actualizar" : "Finalizar"}</button>
            </div>
         </div>
 

@@ -5,6 +5,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/) · Versioning: [SemV
 
 ---
 
+## [2.18.0] — 2026-12-01 · Bloqueo Real de Cierre Anual, Planilla Semanal de Asistencia, Conceptos Awá y Fluidez Móvil
+
+### 🔒 Bloqueo Real de Períodos y Cierre de Año Escolar (`src/lib/periodLock.ts`)
+- **Modo Solo Lectura al Cerrar Período Final (`p3`) o Período Activo**:
+  - Bloqueo coordinado en `/clase-en-vivo`, `AttendanceList`, `ActivityGrader`, `SessionNotes` y `/reportes/calificaciones` (celdas no editables e importación deshabilitada), manteniendo activas las exportaciones y boletines.
+  - Nuevo panel **Control de Períodos Académicos y Cierre Anual** en `/admin` para que Rectoría/Coordinación cierre o reabra oficialmente `P1`, `P2` o `P3 (Final)`.
+
+### 🖨️ Planilla Semanal de Asistencia y Filtros Modulares (`src/app/configuracion/page.tsx`, `src/lib/printService.ts`)
+- **Planilla Semanal (Lunes a Viernes)**: genera planillas con las 5 fechas reales de la semana elegida (`<input type="week">`), totalización de fallas y marcas registradas (`P / F / T / E / FG`).
+- **Filtros Modulares en Cascada (Grado → Curso → Materia)**: funciona tanto para un solo docente (con o sin horario configurado) como para administradores institucionales, evitando duplicados (`6°-1` / `1`).
+
+### 🌿 Conceptos Humanizados Awá y Optimización Móvil (`v2.17.x → v2.18.0`)
+- Apartado **Generar Conceptos** en `/curriculo` para las 4 valoraciones Awá (`Kuisha Wari`, `Wari`, `Pichin Wai`, `Makas Wai`) por grado, materia, tejido y período.
+- Corrección de desplazamiento táctil con un dedo (`overflow-x: clip` + `touch-action: manipulation`), compresión de activos PNG (`> 80%` reducción) y carga diferida de `HelpChatbot`.
+
+---
+
 ## [2.17.0] — 2026-11-18 · Conector SAPRED 360° (`.xls` Multi-Hoja), Orden SAPRED Persistente y Regla "Todo o Nada"
 
 ### 🔗 Conector SAPRED 360° (`src/lib/sapredConnector.ts`, `src/components/reports/SapredConnectorModal.tsx`, `src/app/reportes/calificaciones/page.tsx`)

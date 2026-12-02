@@ -25,6 +25,7 @@ import {
   INSTITUTION_LOCATION,
   APP_BRAND,
   normalizeGrade,
+  matchStudentCourse,
 } from "@/lib/constants";
 import {
   calculateGroupRankings,
@@ -205,11 +206,17 @@ function open(html: string) {
 
 // ── PUBLIC FUNCTIONS ──────────────────────────────────────────────────────────
 
-export function printStudentsByCourse(students: Student[], course: string, teacherName: string) {
+export function printStudentsByCourse(students: Student[], course: string, teacherName: string, grade?: string) {
   const list = students
-    .filter(s => s.curso === course && s.isActive !== false)
+    .filter(s => {
+      if (s.isActive === false) return false;
+      const matchG = !grade || grade === "TODOS" || normalizeGrade(s.grado) === normalizeGrade(grade);
+      const matchC = !course || course === "TODOS" || matchStudentCourse(s.curso, course, s.grado, grade);
+      return matchG && matchC;
+    })
     .sort((a, b) => a.primerApellido.localeCompare(b.primerApellido));
 
+  const titleLabel = grade && grade !== "TODOS" ? `${grade} · Curso ${course}` : course;
   const rows = list.map((s, i) => `
     <tr>
       <td>${i + 1}</td>
@@ -220,8 +227,8 @@ export function printStudentsByCourse(students: Student[], course: string, teach
     </tr>
   `).join("");
 
-  open(`<!DOCTYPE html><html><head><title>LISTADO_${escapeHtml(course.toUpperCase())}</title>${baseStyles()}</head><body>
-    ${standardHeader("Listado Oficial de Estudiantes", { course, teacher: teacherName })}
+  open(`<!DOCTYPE html><html><head><title>LISTADO_${escapeHtml(titleLabel.toUpperCase())}</title>${baseStyles()}</head><body>
+    ${standardHeader("Listado Oficial de Estudiantes", { grade: grade || undefined, course, teacher: teacherName })}
     <table>
       <thead><tr><th>#</th><th>Nombre Completo</th><th>Documento</th><th>Género</th><th>Firma / Visto</th></tr></thead>
       <tbody>${rows}</tbody>
@@ -259,32 +266,107 @@ export function printStudentsByGrade(students: Student[], grade: string, teacher
   </body></html>`);
 }
 
+function resolveWeekDates(weekOrDate?: string): { label: string; iso: string; shortDate: string }[] {
+  let monday: Date;
+  const raw = (weekOrDate || "").trim();
+
+  // Formato HTML <input type="week">: YYYY-Www
+  const weekMatch = raw.match(/^(\d{4})-W(\d{2})$/i);
+  if (weekMatch) {
+    const year = parseInt(weekMatch[1], 10);
+    const week = parseInt(weekMatch[2], 10);
+    const jan4 = new Date(year, 0, 4);
+    const jan4Day = jan4.getDay() || 7;
+    monday = new Date(year, 0, 4 - (jan4Day - 1) + (week - 1) * 7);
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split("-").map(Number);
+    const ref = new Date(y, m - 1, d);
+    const day = ref.getDay() || 7;
+    monday = new Date(ref);
+    monday.setDate(ref.getDate() - (day - 1));
+  } else {
+    const now = new Date();
+    const day = now.getDay() || 7;
+    monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (day - 1));
+  }
+
+  const dayNames = ["LUN", "MAR", "MIÉ", "JUE", "VIE"];
+  return dayNames.map((label, idx) => {
+    const dt = new Date(monday);
+    dt.setDate(monday.getDate() + idx);
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getDate()).padStart(2, "0");
+    return { label, iso: `${yyyy}-${mm}-${dd}`, shortDate: `${dd}/${mm}` };
+  });
+}
+
 export function printAttendanceSheet(
   students: Student[],
   course: string,
   teacherName: string,
   subject: string,
-  _dateStr?: string
+  weekOrDate?: string,
+  grade?: string
 ) {
+  const weekDays = resolveWeekDates(weekOrDate);
+  const weekRangeLabel = `${weekDays[0].shortDate} al ${weekDays[4].shortDate}`;
+
   const list = students
-    .filter(s => s.curso === course && s.isActive !== false)
+    .filter(s => {
+      if (s.isActive === false) return false;
+      const matchG = !grade || grade === "TODOS" || normalizeGrade(s.grado) === normalizeGrade(grade);
+      const matchC = !course || course === "TODOS" || matchStudentCourse(s.curso, course, s.grado, grade);
+      return matchG && matchC;
+    })
     .sort((a, b) => a.primerApellido.localeCompare(b.primerApellido));
 
-  const rows = list.map((s, i) => `
-    <tr>
-      <td>${i + 1}</td>
-      <td>${escapeHtml(fullName(s))}</td>
-      <td style="width:50px;text-align:center"></td>
-      <td style="width:50px;text-align:center"></td>
-      <td style="width:120px"></td>
-    </tr>
-  `).join("");
+  const statusSymbol = (val?: string) => {
+    if (!val) return "";
+    if (val === "present" || val === "P") return "P";
+    if (val === "absent" || val === "A") return "F";
+    if (val === "late" || val === "T") return "T";
+    if (val === "excused" || val === "E" || val === "J") return "E";
+    if (val === "fuga" || val === "F") return "FG";
+    return "";
+  };
 
-  open(`<!DOCTYPE html><html><head><title>ASISTENCIA_${escapeHtml(course.toUpperCase())}_${escapeHtml(subject.toUpperCase())}</title>${baseStyles()}</head><body>
-    ${standardHeader("Planilla de Control de Asistencia", { course, teacher: teacherName, subject })}
+  const dayHeaders = weekDays
+    .map(d => `<th style="text-align:center;width:48px">${d.label}<br/><span style="font-weight:600;font-size:8px;opacity:0.8">${d.shortDate}</span></th>`)
+    .join("");
+
+  const rows = list.map((s, i) => {
+    const rec = (s as unknown as { attendanceRecord?: Record<string, string> }).attendanceRecord || {};
+    let absences = 0;
+    const dayCells = weekDays.map(d => {
+      const sym = statusSymbol(rec[d.iso]);
+      if (sym === "F" || sym === "FG") absences++;
+      const color = sym === "F" || sym === "FG" ? "color:#b91c1c;font-weight:800;" : sym === "P" ? "color:#047857;font-weight:700;" : "";
+      return `<td style="text-align:center;${color}">${sym}</td>`;
+    }).join("");
+
+    return `
+      <tr>
+        <td style="text-align:center">${i + 1}</td>
+        <td>${escapeHtml(fullName(s))}</td>
+        <td style="text-align:center">${escapeHtml(normalizeGrade(s.grado))}-${escapeHtml(s.curso)}</td>
+        ${dayCells}
+        <td style="text-align:center;font-weight:700">${absences > 0 ? absences : ""}</td>
+        <td style="width:110px"></td>
+      </tr>
+    `;
+  }).join("");
+
+  const emptyMsg = list.length === 0
+    ? `<tr><td colspan="10" style="text-align:center;padding:18px;color:#64748b">No se encontraron estudiantes activos para Grado ${escapeHtml(grade || "TODOS")} · Curso ${escapeHtml(course || "TODOS")}.</td></tr>`
+    : "";
+
+  open(`<!DOCTYPE html><html><head><title>ASISTENCIA_SEMANAL_${escapeHtml((grade || "").replace("°", ""))}_${escapeHtml(course.toUpperCase())}_${escapeHtml(subject.toUpperCase())}</title>${baseStyles()}</head><body>
+    ${standardHeader(`Planilla Semanal de Asistencia (${weekRangeLabel})`, { grade: grade || undefined, course, teacher: teacherName, subject })}
+    <p style="font-size:9px;color:#475569;margin:0 0 8px 0">Convenciones: <strong>P</strong> = Presente · <strong>F</strong> = Falla · <strong>T</strong> = Tarde · <strong>E</strong> = Excusa · <strong>FG</strong> = Fuga · Semana: <strong>${escapeHtml(weekRangeLabel)}</strong></p>
     <table>
-      <thead><tr><th>#</th><th>Nombre Completo</th><th>✓ Presente</th><th>✗ Ausente</th><th>Observaciones</th></tr></thead>
-      <tbody>${rows}</tbody>
+      <thead><tr><th style="width:28px;text-align:center">#</th><th>Nombre Completo</th><th style="width:65px;text-align:center">Grupo</th>${dayHeaders}<th style="width:42px;text-align:center">Fallas</th><th>Observaciones</th></tr></thead>
+      <tbody>${rows}${emptyMsg}</tbody>
     </table>
     <div class="sign">
       <div class="sign-line"><hr/><p>Firma Docente</p></div>

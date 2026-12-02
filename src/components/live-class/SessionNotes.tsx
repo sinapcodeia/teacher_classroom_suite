@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { FileText, Save, History, AlertCircle, Clock } from "lucide-react";
+import { FileText, Save, History, AlertCircle, Clock, Lock } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { isActivePeriodLocked } from "@/lib/periodLock";
 
 interface SessionNotesProps {
   subject: string;
@@ -10,7 +11,8 @@ interface SessionNotesProps {
 }
 
 export default function SessionNotes({ subject, course }: SessionNotesProps) {
-  const { agendaNotes, addAgendaNote, updateAgendaNote } = useApp();
+  const { agendaNotes, addAgendaNote, updateAgendaNote, masterData } = useApp();
+  const isNotesLocked = isActivePeriodLocked(masterData);
   const [currentNote, setCurrentNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -62,6 +64,7 @@ export default function SessionNotes({ subject, course }: SessionNotesProps) {
   }, [existingNote, isDirty, currentNote]);
 
   const handleSave = useCallback(async (content: string) => {
+    if (isNotesLocked) return;
     setCurrentNote(content);
     setIsDirty(true);
     setLastSavedContent(content);
@@ -85,7 +88,7 @@ export default function SessionNotes({ subject, course }: SessionNotesProps) {
     } finally {
       setSaving(false);
     }
-  }, [existingNote, updateAgendaNote, addAgendaNote, todayStr, course, subject]);
+  }, [isNotesLocked, existingNote, updateAgendaNote, addAgendaNote, todayStr, course, subject]);
 
   // Debounce for auto-saving
   useEffect(() => {
@@ -122,31 +125,40 @@ export default function SessionNotes({ subject, course }: SessionNotesProps) {
         </div>
 
         <div className="p-6">
+          {isNotesLocked && (
+            <div className="mb-3 px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-[10px] font-black uppercase text-rose-800">
+              <Lock size={13} /> Período Cerrado · Notas en Solo Lectura
+            </div>
+          )}
           <textarea 
             value={currentNote}
+            readOnly={isNotesLocked}
             onChange={(e) => {
+              if (isNotesLocked) return;
               setCurrentNote(e.target.value);
               setIsDirty(true);
             }}
-            className="w-full min-h-[120px] bg-slate-50 border border-outline-variant rounded-2xl p-5 text-xs font-medium focus:ring-2 focus:ring-primary outline-none resize-none mb-4 placeholder:text-slate-400 leading-relaxed shadow-inner" 
-            placeholder="Escribe observaciones de la clase, incidentes o recordatorios..."
+            className="w-full min-h-[120px] bg-slate-50 border border-outline-variant rounded-2xl p-5 text-xs font-medium focus:ring-2 focus:ring-primary outline-none resize-none mb-4 placeholder:text-slate-400 leading-relaxed shadow-inner read-only:opacity-70 read-only:cursor-not-allowed" 
+            placeholder={isNotesLocked ? "Año / Período cerrado (solo lectura)" : "Escribe observaciones de la clase, incidentes o recordatorios..."}
           ></textarea>
           
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-slate-400">
               <Save size={14} className={saving ? "animate-pulse text-primary" : ""} />
-              <span>{saving ? "Sincronizando..." : "Sincronizado en la nube"}</span>
+              <span>{isNotesLocked ? "Solo Lectura" : saving ? "Sincronizando..." : "Sincronizado en la nube"}</span>
             </div>
             
             <button 
+              disabled={isNotesLocked}
               onClick={() => {
+                if (isNotesLocked) return;
                 const alertText = prompt("Ingresa una alerta rápida (ej: Estudiante nueva no en lista):");
                 if (alertText) {
                   const newContent = currentNote ? `${currentNote}\n\n[ALERTA]: ${alertText}` : `[ALERTA]: ${alertText}`;
                   handleSave(newContent);
                 }
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-rose-50 text-rose-600 rounded-lg text-[9px] font-black uppercase border border-rose-100 hover:bg-rose-100 transition-all"
+              className="flex items-center gap-2 px-4 py-2 bg-rose-50 text-rose-600 rounded-lg text-[9px] font-black uppercase border border-rose-100 hover:bg-rose-100 transition-all disabled:opacity-40 disabled:pointer-events-none"
             >
               <AlertCircle size={14} />
               Registrar Alerta

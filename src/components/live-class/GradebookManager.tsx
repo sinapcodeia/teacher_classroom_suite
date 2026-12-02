@@ -274,7 +274,11 @@ export default function GradebookManager({ grade, course, subject }: GradebookMa
             )}
             
             {masterData.periodStatus[selectedPeriod] === "closed" && !isTransientOpen && (
-              PERIODS.findIndex(p => p.id === selectedPeriod) <= PERIODS.findIndex(p => p.id === (masterData.activePeriod || "p1")) ? (
+              selectedPeriod === "p3" || masterData.periodStatus.p3 === "closed" ? (
+                <div className="px-4 py-2 bg-rose-100 text-rose-800 rounded-xl text-[8px] font-black uppercase tracking-widest border border-rose-200 flex items-center gap-2 whitespace-nowrap">
+                  <Lock size={12} /> <span className="hidden sm:inline">Año Escolar Cerrado · Solo Lectura</span><span className="sm:hidden text-[7px]">CERRADO</span>
+                </div>
+              ) : PERIODS.findIndex(p => p.id === selectedPeriod) <= PERIODS.findIndex(p => p.id === (masterData.activePeriod || "p1")) ? (
             <button
               onClick={() => setShowTransientWarningModal(true)}
               className="px-4 py-2 bg-amber-100 text-amber-700 rounded-xl text-[8px] font-black uppercase tracking-widest border border-amber-200 hover:bg-amber-200 transition-all flex items-center gap-2 whitespace-nowrap"
