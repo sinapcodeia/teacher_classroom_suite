@@ -9,17 +9,20 @@ import {
 import { useApp } from "@/context/AppContext";
 import { isActivePeriodLocked } from "@/lib/periodLock";
 import StudentProfileModal from "@/components/shared/StudentProfileModal";
+import PeriodLockedModal from "@/components/shared/PeriodLockedModal";
 
 interface AttendanceListProps {
   subjectId: string;
   grade: string;
   course: string;
   onSelectCourse?: (grade: string, course: string) => void;
+  onRequestUnlockView?: () => void;
 }
 
-export default function AttendanceList({ subjectId, grade, course, onSelectCourse }: AttendanceListProps) {
+export default function AttendanceList({ subjectId, grade, course, onSelectCourse, onRequestUnlockView }: AttendanceListProps) {
   const { myStudents, subjects, addGrade, saveDailyAttendance, addAgendaNote, agendaNotes, updateAgendaNote, masterData } = useApp();
   const isClassLocked = isActivePeriodLocked(masterData);
+  const [showLockedModal, setShowLockedModal] = useState(false);
   const [isAlreadySaved, setIsAlreadySaved] = useState(false);
   const [existingNoteId, setExistingNoteId] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
@@ -185,6 +188,10 @@ export default function AttendanceList({ subjectId, grade, course, onSelectCours
   }, [subjectId, course, studentAttendanceKey, agendaNotes, subjects, draftKey]);
 
   const handleStatusChange = (studentId: string, status: 'present' | 'absent' | 'late') => {
+    if (isClassLocked) {
+      setShowLockedModal(true);
+      return;
+    }
     setAttendance(prev => {
       const next = { ...prev, [studentId]: status };
       saveDraftLocally(next);
@@ -269,8 +276,8 @@ export default function AttendanceList({ subjectId, grade, course, onSelectCours
         <div className="bg-surface-container-low px-4 md:px-8 py-4 md:py-5 border-b border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-4">
            <h3 className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-on-surface-variant text-center md:text-left">Panel de Control de Aula</h3>
            <div className="flex flex-row flex-wrap items-center justify-center gap-2 md:gap-3">
-             <button disabled={isClassLocked} onClick={() => { if (isClassLocked) return; const u = {...attendance}; filteredStudents.forEach(s => u[s.id] = 'present'); setAttendance(u); saveDraftLocally(u); setHasUnsavedChanges(true); }} className="flex-1 md:flex-none justify-center px-3 md:px-6 py-3 bg-secondary/10 text-secondary rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-white transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none"><CheckCircle size={14} /> Todos Presentes</button>
-             <button disabled={isClassLocked} onClick={() => { if (!isClassLocked) setShowEndClassModal(true); }} className="flex-1 md:flex-none justify-center px-3 md:px-8 py-3 bg-primary text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-xl hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none">{isClassLocked ? <Lock size={14} /> : <Save size={14} />} {isClassLocked ? "Solo Lectura" : isAlreadySaved ? "Actualizar" : "Finalizar"}</button>
+             <button disabled={isClassLocked} onClick={() => { if (isClassLocked) { setShowLockedModal(true); return; } const u = {...attendance}; filteredStudents.forEach(s => u[s.id] = 'present'); setAttendance(u); saveDraftLocally(u); setHasUnsavedChanges(true); }} className="flex-1 md:flex-none justify-center px-3 md:px-6 py-3 bg-secondary/10 text-secondary rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-white transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none"><CheckCircle size={14} /> Todos Presentes</button>
+             <button onClick={() => { if (isClassLocked) { setShowLockedModal(true); return; } setShowEndClassModal(true); }} className={`flex-1 md:flex-none justify-center px-3 md:px-8 py-3 text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-xl transition-all flex items-center gap-2 ${isClassLocked ? "bg-amber-500 hover:bg-amber-600" : "bg-primary hover:scale-105"}`}>{isClassLocked ? <Lock size={14} /> : <Save size={14} />} {isClassLocked ? "Desbloquear Período" : isAlreadySaved ? "Actualizar" : "Finalizar"}</button>
            </div>
         </div>
 
@@ -397,7 +404,7 @@ export default function AttendanceList({ subjectId, grade, course, onSelectCours
                         {isStar && (
                           <button onClick={(e) => { e.stopPropagation(); sendWA(student, 'excellence'); }} className="px-3 py-1.5 bg-yellow-500 text-on-surface rounded-lg text-[8px] font-black uppercase flex items-center gap-1 hover:scale-105 transition-all shadow-md shadow-yellow-500/20"><Star size={12} /> Excelencia</button>
                         )}
-                        <button onClick={(e) => { e.stopPropagation(); setParticipationModal({ studentId: student.id, name: `${student.primerNombre} ${student.primerApellido}` }); }} className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[8px] font-black uppercase flex items-center gap-1 hover:scale-105 transition-all shadow-md shadow-blue-600/20">
+                        <button onClick={(e) => { e.stopPropagation(); if (isClassLocked) { setShowLockedModal(true); return; } setParticipationModal({ studentId: student.id, name: `${student.primerNombre} ${student.primerApellido}` }); }} className={`px-3 py-1.5 rounded-lg text-[8px] font-black uppercase flex items-center gap-1 transition-all shadow-md ${isClassLocked ? "bg-slate-200 text-slate-500 shadow-none" : "bg-blue-600 text-white hover:scale-105 shadow-blue-600/20"}`}>
                           + Participación
                         </button>
                        </div>
@@ -592,6 +599,13 @@ export default function AttendanceList({ subjectId, grade, course, onSelectCours
       {/* Cierre del condicional de Grade===TODOS */}
       </>
       )}
+
+      <PeriodLockedModal
+        isOpen={showLockedModal}
+        onClose={() => setShowLockedModal(false)}
+        periodId={masterData?.activePeriod}
+        onGoToGradebook={onRequestUnlockView}
+      />
 
     </div>
   );

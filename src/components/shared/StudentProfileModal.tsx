@@ -11,7 +11,7 @@ import {
 import { useApp } from "@/context/AppContext";
 import { printStudentProfileReport, printStudentCommitmentAgreement } from "@/lib/printService";
 
-export default function StudentProfileModal({ student, onClose }: { student: any; onClose: () => void }) {
+export default function StudentProfileModal({ student, onClose, initialPeriod }: { student: any; onClose: () => void; initialPeriod?: string }) {
   const { profile, masterData, students, addBehavioralRecord, deleteBehavioralRecord } = useApp();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<"academic" | "behavioral">("academic");
@@ -35,7 +35,16 @@ export default function StudentProfileModal({ student, onClose }: { student: any
   // Modal for custom notes on commitment agreement
   const [showCommitmentModal, setShowCommitmentModal] = useState(false);
   const [customCommitmentNotes, setCustomCommitmentNotes] = useState("");
-  const [dossierPeriod, setDossierPeriod] = useState<string>(masterData?.activePeriod || "2");
+  const toDossierPeriod = (p?: string | null) =>
+    p === "final" ? "final" : (String(p || "2").replace(/[^1-3]/g, "") || "2");
+
+  const [dossierPeriod, setDossierPeriod] = useState<string>(() =>
+    toDossierPeriod(initialPeriod || masterData?.activePeriod)
+  );
+
+  useEffect(() => {
+    setDossierPeriod(toDossierPeriod(initialPeriod || masterData?.activePeriod));
+  }, [initialPeriod, masterData?.activePeriod, student?.id]);
 
   useEffect(() => {
     setMounted(true);

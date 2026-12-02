@@ -5,6 +5,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/) · Versioning: [SemV
 
 ---
 
+## [2.18.1] — 2026-12-01 · Cuadrículas Didácticas, Spinner con Logo, Período Final BI y Bloqueo 360°
+
+### 🖨️ Planillas con Cuadrícula y Horario por Celdas (`src/lib/printService.ts`)
+- Tablas con bordes completos, filas alternadas y casillas `[  ]` listas para marcar con **X** en **Planilla Semanal de Asistencia** y **Listados por Grado/Curso**, más **Horario Semanal en matriz por celdas** (`Franja × Lunes–Viernes`).
+
+### ✨ Experiencia de Carga y Sincronización de Período
+- **Spinner Dinámico con Logo (`BrandLoader.tsx`, `NavigationLoaderOverlay.tsx`, `loading.tsx`, `RoleGuard.tsx`, `DidacticLoader.tsx`):** transición visual institucional al navegar entre rutas y cargar módulos.
+- **Período Automático y Final (P1–P3):** Dossiers 360° (`StudentProfile`, `StudentProfileModal`, `estudiantes/page.tsx`), Dashboard (`page.tsx`) y Analítica BI (`PredictiveTrends.tsx`, `printExecutiveReport`, `printAnalyticsReport`) sincronizados con el período activo/final y con soporte completo para **`Periodo Final (P1 - P3)`**.
+
+### 🔒 Validación 360° de Cierre y Modal de Desbloqueo (`PeriodLockedModal.tsx`)
+- Inhabilitación total de inputs, selectores de actividad, chips y botones de calificación/asistencia cuando el período o año escolar está cerrado, con modal interactivo que redirige directo al menú de desbloqueo (`/admin#control-periodos` o Planilla).
+
+---
+
 ## [2.18.0] — 2026-12-01 · Bloqueo Real de Cierre Anual, Planilla Semanal de Asistencia, Conceptos Awá y Fluidez Móvil
 
 ### 🔒 Bloqueo Real de Períodos y Cierre de Año Escolar (`src/lib/periodLock.ts`)

@@ -116,6 +116,77 @@ function baseStyles(): string {
       .report-table th { background: #f1f5f9; color: #475569; font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 12px 15px; text-align: left; border-bottom: 2px solid #e2e8f0; }
       .report-table td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; font-size: 10px; vertical-align: middle; }
       .report-table tr:last-child td { border-bottom: none; }
+
+      /* Didactic Grid Tables (Asistencia, Listados y Horarios con Celdas) */
+      .grid-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 9.5px; }
+      .grid-table th {
+        background: #1e3a8a;
+        color: #ffffff;
+        border: 1px solid #1e293b;
+        padding: 6px 5px;
+        font-size: 8.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .grid-table td {
+        border: 1px solid #475569;
+        padding: 5px 6px;
+        vertical-align: middle;
+        color: #0f172a;
+        height: 24px;
+      }
+      .grid-table tbody tr:nth-child(even) td {
+        background: #f8fafc;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .check-box {
+        display: inline-block;
+        width: 15px;
+        height: 15px;
+        border: 1.5px solid #334155;
+        border-radius: 3px;
+        background: #ffffff;
+        vertical-align: middle;
+      }
+      .legend-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 9px;
+        color: #334155;
+        margin-bottom: 8px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .sign-grid {
+        display: flex;
+        justify-content: space-between;
+        gap: 48px;
+        margin-top: 32px;
+        page-break-inside: avoid;
+      }
+      .sign-col { flex: 1; text-align: center; }
+      .sign-col hr { border: none; border-top: 1.5px solid #334155; margin-bottom: 6px; }
+      .sign-col p { font-size: 9px; font-weight: 800; text-transform: uppercase; color: #334155; letter-spacing: 0.06em; }
+      .sched-cell {
+        background: #eff6ff !important;
+        border: 1.5px solid #1d4ed8 !important;
+        text-align: center;
+        padding: 6px 4px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .sched-subj { font-size: 9px; font-weight: 900; color: #1e3a8a; text-transform: uppercase; line-height: 1.2; }
+      .sched-course { font-size: 8px; font-weight: 800; color: #047857; margin-top: 2px; }
       
       /* Badges & Indicators */
       .badge { padding: 4px 8px; border-radius: 6px; font-size: 9px; font-weight: 800; text-transform: uppercase; display: inline-block; }
@@ -219,23 +290,23 @@ export function printStudentsByCourse(students: Student[], course: string, teach
   const titleLabel = grade && grade !== "TODOS" ? `${grade} · Curso ${course}` : course;
   const rows = list.map((s, i) => `
     <tr>
-      <td>${i + 1}</td>
-      <td>${escapeHtml(fullName(s))}</td>
-      <td>${escapeHtml(s.tipoDocumento)} ${escapeHtml(s.nroDocumento)}</td>
-      <td>${escapeHtml(s.genero)}</td>
-      <td style="width:60px"></td>
+      <td style="text-align:center;font-weight:700">${i + 1}</td>
+      <td style="font-weight:600">${escapeHtml(fullName(s))}</td>
+      <td style="text-align:center">${escapeHtml(s.tipoDocumento)} ${escapeHtml(s.nroDocumento)}</td>
+      <td style="text-align:center">${escapeHtml(s.genero)}</td>
+      <td style="text-align:center"><span class="check-box"></span></td>
     </tr>
   `).join("");
 
   open(`<!DOCTYPE html><html><head><title>LISTADO_${escapeHtml(titleLabel.toUpperCase())}</title>${baseStyles()}</head><body>
     ${standardHeader("Listado Oficial de Estudiantes", { grade: grade || undefined, course, teacher: teacherName })}
-    <table>
-      <thead><tr><th>#</th><th>Nombre Completo</th><th>Documento</th><th>Género</th><th>Firma / Visto</th></tr></thead>
+    <table class="grid-table">
+      <thead><tr><th style="width:30px;text-align:center">#</th><th>Nombre Completo</th><th style="width:120px;text-align:center">Documento</th><th style="width:55px;text-align:center">Género</th><th style="width:85px;text-align:center">Firma / Visto</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="sign">
-      <div class="sign-line"><hr/><p>Firma Docente</p></div>
-      <div class="sign-line"><hr/><p>Firma Coordinación</p></div>
+    <div class="sign-grid">
+      <div class="sign-col"><hr/><p>Firma Docente</p></div>
+      <div class="sign-col"><hr/><p>Firma Coordinación</p></div>
     </div>
     <div class="footer">${APP_NAME} · ${INSTITUTION_NAME} · Generado el ${nowFullStr()}</div>
   </body></html>`);
@@ -248,20 +319,25 @@ export function printStudentsByGrade(students: Student[], grade: string, teacher
 
   const rows = list.map((s, i) => `
     <tr>
-      <td>${i + 1}</td>
-      <td>${escapeHtml(s.curso)}</td>
-      <td>${escapeHtml(fullName(s))}</td>
-      <td>${escapeHtml(s.tipoDocumento)} ${escapeHtml(s.nroDocumento)}</td>
-      <td>${escapeHtml(s.genero)}</td>
+      <td style="text-align:center;font-weight:700">${i + 1}</td>
+      <td style="text-align:center;font-weight:700">${escapeHtml(s.curso)}</td>
+      <td style="font-weight:600">${escapeHtml(fullName(s))}</td>
+      <td style="text-align:center">${escapeHtml(s.tipoDocumento)} ${escapeHtml(s.nroDocumento)}</td>
+      <td style="text-align:center">${escapeHtml(s.genero)}</td>
+      <td style="text-align:center"><span class="check-box"></span></td>
     </tr>
   `).join("");
 
   open(`<!DOCTYPE html><html><head><title>CONSOLIDADO_${escapeHtml(grade.replace('°', ''))}</title>${baseStyles()}</head><body>
     ${standardHeader(`Consolidado Grado ${grade}`, { grade, teacher: teacherName })}
-    <table>
-      <thead><tr><th>#</th><th>Curso</th><th>Nombre Completo</th><th>Documento</th><th>Género</th></tr></thead>
+    <table class="grid-table">
+      <thead><tr><th style="width:30px;text-align:center">#</th><th style="width:55px;text-align:center">Curso</th><th>Nombre Completo</th><th style="width:120px;text-align:center">Documento</th><th style="width:55px;text-align:center">Género</th><th style="width:70px;text-align:center">Control</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
+    <div class="sign-grid">
+      <div class="sign-col"><hr/><p>Firma Docente / Director</p></div>
+      <div class="sign-col"><hr/><p>Visto Bueno Coordinación</p></div>
+    </div>
     <div class="footer">${APP_NAME} · ${INSTITUTION_NAME} · Generado el ${nowFullStr()}</div>
   </body></html>`);
 }
@@ -341,21 +417,41 @@ export function printAttendanceSheet(
     const dayCells = weekDays.map(d => {
       const sym = statusSymbol(rec[d.iso]);
       if (sym === "F" || sym === "FG") absences++;
-      const color = sym === "F" || sym === "FG" ? "color:#b91c1c;font-weight:800;" : sym === "P" ? "color:#047857;font-weight:700;" : "";
+      if (!sym) {
+        return `<td style="text-align:center"><span class="check-box"></span></td>`;
+      }
+      const color = sym === "F" || sym === "FG" ? "color:#b91c1c;font-weight:900;background:#fef2f2;" : sym === "P" ? "color:#047857;font-weight:800;background:#ecfdf5;" : "color:#b45309;font-weight:800;";
       return `<td style="text-align:center;${color}">${sym}</td>`;
     }).join("");
 
     return `
       <tr>
-        <td style="text-align:center">${i + 1}</td>
-        <td>${escapeHtml(fullName(s))}</td>
-        <td style="text-align:center">${escapeHtml(normalizeGrade(s.grado))}-${escapeHtml(s.curso)}</td>
+        <td style="text-align:center;font-weight:700">${i + 1}</td>
+        <td style="font-weight:600;white-space:nowrap">${escapeHtml(fullName(s))}</td>
+        <td style="text-align:center;font-weight:700">${escapeHtml(normalizeGrade(s.grado))}-${escapeHtml(s.curso)}</td>
         ${dayCells}
-        <td style="text-align:center;font-weight:700">${absences > 0 ? absences : ""}</td>
-        <td style="width:110px"></td>
+        <td style="text-align:center;font-weight:800">${absences > 0 ? absences : ""}</td>
+        <td style="width:120px"></td>
       </tr>
     `;
   }).join("");
+
+  const extraBlankRows = list.length > 0
+    ? [1, 2].map(() => `
+      <tr>
+        <td style="text-align:center;color:#94a3b8">+</td>
+        <td></td>
+        <td></td>
+        <td style="text-align:center"><span class="check-box"></span></td>
+        <td style="text-align:center"><span class="check-box"></span></td>
+        <td style="text-align:center"><span class="check-box"></span></td>
+        <td style="text-align:center"><span class="check-box"></span></td>
+        <td style="text-align:center"><span class="check-box"></span></td>
+        <td></td>
+        <td></td>
+      </tr>
+    `).join("")
+    : "";
 
   const emptyMsg = list.length === 0
     ? `<tr><td colspan="10" style="text-align:center;padding:18px;color:#64748b">No se encontraron estudiantes activos para Grado ${escapeHtml(grade || "TODOS")} · Curso ${escapeHtml(course || "TODOS")}.</td></tr>`
@@ -363,43 +459,90 @@ export function printAttendanceSheet(
 
   open(`<!DOCTYPE html><html><head><title>ASISTENCIA_SEMANAL_${escapeHtml((grade || "").replace("°", ""))}_${escapeHtml(course.toUpperCase())}_${escapeHtml(subject.toUpperCase())}</title>${baseStyles()}</head><body>
     ${standardHeader(`Planilla Semanal de Asistencia (${weekRangeLabel})`, { grade: grade || undefined, course, teacher: teacherName, subject })}
-    <p style="font-size:9px;color:#475569;margin:0 0 8px 0">Convenciones: <strong>P</strong> = Presente · <strong>F</strong> = Falla · <strong>T</strong> = Tarde · <strong>E</strong> = Excusa · <strong>FG</strong> = Fuga · Semana: <strong>${escapeHtml(weekRangeLabel)}</strong></p>
-    <table>
-      <thead><tr><th style="width:28px;text-align:center">#</th><th>Nombre Completo</th><th style="width:65px;text-align:center">Grupo</th>${dayHeaders}<th style="width:42px;text-align:center">Fallas</th><th>Observaciones</th></tr></thead>
-      <tbody>${rows}${emptyMsg}</tbody>
+    <div class="legend-bar">
+      <span><span class="check-box" style="width:11px;height:11px;margin-right:4px"></span><strong>Marcar con X</strong> (o letra)</span>
+      <span>· <strong>P</strong> = Presente</span>
+      <span>· <strong>F</strong> = Falla</span>
+      <span>· <strong>T</strong> = Tarde</span>
+      <span>· <strong>E</strong> = Excusa</span>
+      <span>· <strong>FG</strong> = Fuga</span>
+      <span>· Semana: <strong>${escapeHtml(weekRangeLabel)}</strong></span>
+    </div>
+    <table class="grid-table">
+      <thead><tr><th style="width:26px;text-align:center">#</th><th>Nombre Completo</th><th style="width:58px;text-align:center">Grupo</th>${dayHeaders}<th style="width:42px;text-align:center">Fallas</th><th>Observaciones</th></tr></thead>
+      <tbody>${rows}${extraBlankRows}${emptyMsg}</tbody>
     </table>
-    <div class="sign">
-      <div class="sign-line"><hr/><p>Firma Docente</p></div>
-      <div class="sign-line"><hr/><p>Visto Bueno Coordinación</p></div>
+    <div class="sign-grid">
+      <div class="sign-col"><hr/><p>Firma Docente</p></div>
+      <div class="sign-col"><hr/><p>Visto Bueno Coordinación</p></div>
     </div>
     <div class="footer">${APP_NAME} · ${INSTITUTION_NAME} · Generado el ${nowFullStr()}</div>
   </body></html>`);
 }
 
 export function printWeeklySchedule(
-  schedule: Array<{ day: string; subject: string; course: string; startTime: string; endTime: string }>,
+  schedule: Array<{ day: string; subject: string; course: string; grade?: string; startTime: string; endTime: string }>,
   teacherName: string
 ) {
   const DAYS = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES"];
-  const rows = schedule
-    .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || a.startTime.localeCompare(b.startTime))
-    .map((s, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>${escapeHtml(s.day)}</td>
-        <td>${escapeHtml(s.startTime)} – ${escapeHtml(s.endTime)}</td>
-        <td>${escapeHtml(s.subject)}</td>
-        <td>${escapeHtml(s.course)}</td>
-      </tr>
-    `).join("");
+  const normalizeDay = (d: string) =>
+    (d || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  open(`<!DOCTYPE html><html><head><title>Horario Semanal</title>${baseStyles()}</head><body>
-    ${standardHeader("Horario Semanal Docente", { teacher: teacherName })}
-    <table>
-      <thead><tr><th>#</th><th>Día</th><th>Horario</th><th>Materia</th><th>Curso</th></tr></thead>
-      <tbody>${rows}</tbody>
+  // Recolectar franjas horarias únicas ordenadas cronológicamente
+  const slotMap = new Map<string, { start: string; end: string }>();
+  schedule.forEach(b => {
+    const key = `${b.startTime}–${b.endTime}`;
+    if (!slotMap.has(key)) slotMap.set(key, { start: b.startTime, end: b.endTime });
+  });
+  const slots = Array.from(slotMap.entries())
+    .sort((a, b) => a[1].start.localeCompare(b[1].start) || a[1].end.localeCompare(b[1].end));
+
+  const matrixRows = slots.map(([slotKey, slot]) => {
+    const dayCells = DAYS.map(day => {
+      const targetDay = normalizeDay(day);
+      const matches = schedule.filter(
+        b => normalizeDay(b.day) === targetDay && b.startTime === slot.start && b.endTime === slot.end
+      );
+      if (matches.length === 0) {
+        return `<td style="text-align:center;color:#cbd5e1;font-size:10px">—</td>`;
+      }
+      const content = matches
+        .map(m => {
+          const grupo = m.grade ? `${normalizeGrade(m.grade)}-${m.course}` : m.course;
+          return `<div class="sched-subj">${escapeHtml(m.subject)}</div><div class="sched-course">${escapeHtml(grupo)}</div>`;
+        })
+        .join(`<hr style="border:none;border-top:1px dashed #93c5fd;margin:3px 0"/>`);
+      return `<td class="sched-cell">${content}</td>`;
+    }).join("");
+
+    return `
+      <tr>
+        <td style="text-align:center;font-weight:800;white-space:nowrap;background:#f1f5f9">${escapeHtml(slotKey)}</td>
+        ${dayCells}
+      </tr>
+    `;
+  }).join("");
+
+  const emptySchedule = slots.length === 0
+    ? `<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">No hay bloques configurados en el horario semanal.</td></tr>`
+    : "";
+
+  open(`<!DOCTYPE html><html><head><title>HORARIO_SEMANAL_${escapeHtml(teacherName.toUpperCase())}</title>${baseStyles()}</head><body>
+    ${standardHeader("Horario Semanal Docente (Matriz por Celdas)", { teacher: teacherName })}
+    <table class="grid-table">
+      <thead>
+        <tr>
+          <th style="width:95px;text-align:center">Franja Horaria</th>
+          ${DAYS.map(d => `<th style="text-align:center">${d}</th>`).join("")}
+        </tr>
+      </thead>
+      <tbody>${matrixRows}${emptySchedule}</tbody>
     </table>
-    <div class="footer">${APP_NAME} · ${INSTITUTION_NAME}</div>
+    <div class="sign-grid">
+      <div class="sign-col"><hr/><p>Firma Docente</p></div>
+      <div class="sign-col"><hr/><p>Visto Bueno Coordinación</p></div>
+    </div>
+    <div class="footer">${APP_NAME} · ${INSTITUTION_NAME} · Generado el ${nowFullStr()}</div>
   </body></html>`);
 }
 
@@ -1572,6 +1715,71 @@ export function printCopilotLessonPlan(
 
 import { calculatePeriodGrades } from "./gradeUtils";
 
+function resolveReportSubjectMetrics(
+  subjectData: Record<string, any> | undefined,
+  activePeriod: string
+): {
+  d: any | null;
+  grades: { parcial: number; rec: number | null; definitiva: number } | null;
+  hasGrades: boolean;
+} {
+  if (!subjectData) return { d: null, grades: null, hasGrades: false };
+
+  const isFinal = activePeriod === "final" || activePeriod === "acumulado";
+  if (!isFinal) {
+    const d = subjectData[activePeriod];
+    if (!d) return { d: null, grades: null, hasGrades: false };
+    const hasGrades = [d.sb, d.sbh, d.sr, d.cv, d.aut, d.rec].some(arr =>
+      Array.isArray(arr) ? arr.some((x: any) => x !== null && x !== undefined) : arr !== null && arr !== undefined
+    );
+    if (!hasGrades) return { d, grades: null, hasGrades: false };
+    return { d, grades: calculatePeriodGrades(d), hasGrades: true };
+  }
+
+  // Consolidado Anual (P1 - P3)
+  const pIds = ["p1", "p2", "p3"] as const;
+  const periodScores: number[] = [];
+  const merged = {
+    sb: [] as (number | null)[],
+    sbh: [] as (number | null)[],
+    sr: [] as (number | null)[],
+    cv: [] as (number | null)[],
+    aut: null as number | null,
+    rec: null as number | null,
+  };
+  const autVals: number[] = [];
+  let anyRecovery: number | null = null;
+
+  pIds.forEach(pid => {
+    const blk = subjectData[pid];
+    if (!blk) return;
+    const score = calculateSubjectPeriodScore(blk);
+    if (score !== null) {
+      periodScores.push(score);
+    }
+    if (Array.isArray(blk.sb)) merged.sb.push(...blk.sb);
+    if (Array.isArray(blk.sbh)) merged.sbh.push(...blk.sbh);
+    if (Array.isArray(blk.sr)) merged.sr.push(...blk.sr);
+    if (Array.isArray(blk.cv)) merged.cv.push(...blk.cv);
+    if (typeof blk.aut === "number" && !Number.isNaN(blk.aut)) autVals.push(blk.aut);
+    if (typeof blk.rec === "number" && !Number.isNaN(blk.rec)) anyRecovery = blk.rec;
+  });
+
+  if (periodScores.length === 0) {
+    return { d: null, grades: null, hasGrades: false };
+  }
+
+  if (autVals.length > 0) {
+    merged.aut = round2(autVals.reduce((a, b) => a + b, 0) / autVals.length);
+  }
+  const annualAvg = round2(periodScores.reduce((a, b) => a + b, 0) / periodScores.length);
+  return {
+    d: merged,
+    grades: { parcial: annualAvg, rec: anyRecovery, definitiva: annualAvg },
+    hasGrades: true,
+  };
+}
+
 export function printExecutiveReport(
   students: any[],
   teacherProfile: any,
@@ -1654,9 +1862,9 @@ export function printExecutiveReport(
     if (st.detailedGrades) {
       Object.keys(st.detailedGrades).forEach(subject => {
         const subjectData = st.detailedGrades[subject];
-        const d = subjectData ? subjectData[activePeriod] : null;
+        const { d, grades, hasGrades } = resolveReportSubjectMetrics(subjectData, activePeriod);
 
-        if (d) {
+        if (d && grades && hasGrades) {
           const matrixKey = `${gCourse}__${subject}`;
 
           if (!courseSubjectAnalytics[matrixKey]) {
@@ -1678,13 +1886,7 @@ export function printExecutiveReport(
           if (!groups[gCourse]) groups[gCourse] = {};
           if (!groups[gCourse][subject]) groups[gCourse][subject] = [];
 
-          const grades = calculatePeriodGrades(d);
-          const hasGrades = [d.sb, d.sbh, d.sr, d.cv, d.aut].some(arr => 
-            Array.isArray(arr) ? arr.some(x => x !== null) : arr !== null
-          );
-
-          if (hasGrades) {
-            groups[gCourse][subject].push({ st, grades });
+          groups[gCourse][subject].push({ st, grades });
             totalGrades++;
             totalScoreSum += grades.definitiva;
 
@@ -1767,7 +1969,6 @@ export function printExecutiveReport(
               }
             }
           }
-        }
       });
     }
   });
@@ -2475,7 +2676,9 @@ export function printAnalyticsReport(
     return;
   }
   const activePeriod = (masterData.activePeriod || "p2").toLowerCase();
-  const pName = activePeriod.toUpperCase();
+  const pName = activePeriod === "final" || activePeriod === "acumulado"
+    ? "FINAL ANUAL (P1 - P3)"
+    : activePeriod.toUpperCase();
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
 
   // -- CRUNCHING DE BIG DATA PEDAGÓGICO --
@@ -2588,8 +2791,8 @@ export function printAnalyticsReport(
 
     if (st.detailedGrades) {
       Object.keys(st.detailedGrades).forEach(subject => {
-        const d = st.detailedGrades[subject][activePeriod];
-        if (d) {
+        const { d, grades, hasGrades } = resolveReportSubjectMetrics(st.detailedGrades[subject], activePeriod);
+        if (d && grades && hasGrades) {
           const matrixKey = `${gCourse} · ${subject}`;
 
           if (!detailedCourseSubjectBI[matrixKey]) {
@@ -2615,13 +2818,7 @@ export function printAnalyticsReport(
             };
           }
 
-          const grades = calculatePeriodGrades(d);
-          const hasGrades = [d.sb, d.sbh, d.sr, d.cv, d.aut].some(arr => 
-            Array.isArray(arr) ? arr.some(x => x !== null) : arr !== null
-          );
-
-          if (hasGrades) {
-            const def = Number(grades.definitiva.toFixed(1));
+          const def = Number(grades.definitiva.toFixed(1));
             totalGrades++;
             sumGrades += def;
             stDefSum += def;
@@ -2648,7 +2845,6 @@ export function printAnalyticsReport(
             else if (def >= 3.0) bItem.basico++;
             else bItem.bajo++;
           }
-        }
       });
     }
 

@@ -32,6 +32,11 @@ export default function StudentsPage() {
   const [viewMode, setViewMode] = useState<"profile" | "cockpit">("profile");
   const [materiaFilter, setMateriaFilter] = useState("TODAS");
   const [batchDossierPeriod, setBatchDossierPeriod] = useState<string>(() => (masterData.activePeriod || "p2").replace(/[^1-3]/g, "") || "2");
+
+  useEffect(() => {
+    const normalized = (masterData.activePeriod || "p2").replace(/[^1-3]/g, "") || "2";
+    setBatchDossierPeriod(normalized);
+  }, [masterData.activePeriod]);
   const [perfFilter, setPerfFilter] = useState<StudentPerfFilter>("ALL");
   const [selectedId, setSelectedId] = useState("");
   // Verificación estricta de Rol: Solo Directores de Grupo, Rectores o Coordinadores tienen acceso al Cockpit Grupal

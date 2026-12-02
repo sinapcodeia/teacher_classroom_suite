@@ -86,7 +86,14 @@ export default function StudentProfile({ id, initialSubject }: { id: string; ini
     return () => clearTimeout(timer);
   }, []);
 
-  const [dossierPeriod, setDossierPeriod] = useState<string>(masterData?.activePeriod || "2");
+  const toDossierPeriod = (p?: string | null) =>
+    p === "final" ? "final" : (String(p || "2").replace(/[^1-3]/g, "") || "2");
+
+  const [dossierPeriod, setDossierPeriod] = useState<string>(() => toDossierPeriod(masterData?.activePeriod));
+
+  useEffect(() => {
+    setDossierPeriod(toDossierPeriod(masterData?.activePeriod));
+  }, [masterData?.activePeriod, student?.id]);
   const [showGuardianModal, setShowGuardianModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);

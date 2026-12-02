@@ -5,6 +5,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import React from "react";
 import { useApp } from "@/context/AppContext";
 import { isActivePeriodLocked } from "@/lib/periodLock";
+import PeriodLockedModal from "@/components/shared/PeriodLockedModal";
 import {
   Save, Award, FileText, CheckCircle2, List, User,
   ChevronLeft, ChevronRight, AlertTriangle, Zap, Search, X, Lock
@@ -15,6 +16,7 @@ interface ActivityGraderProps {
   subject: string;
   grade: string;
   externalSelection?: { category: "sb" | "sbh" | "sr" | "cv" | "aut" | "rec"; slotIndex: number; title: string; ts: number } | null;
+  onRequestUnlockView?: () => void;
 }
 
 type GradeMode = "list" | "individual";
@@ -34,6 +36,8 @@ const StudentRow = React.memo(({
   val,
   hasSaved,
   hasDuplicate,
+  disabled,
+  onBlockedClick,
   onGradeChange,
   onKeyDown,
   inputRefs
@@ -43,6 +47,8 @@ const StudentRow = React.memo(({
   val: string;
   hasSaved: boolean;
   hasDuplicate: boolean;
+  disabled?: boolean;
+  onBlockedClick?: () => void;
   onGradeChange: (id: string, val: string) => void;
   onKeyDown: (e: any, idx: number) => void;
   inputRefs: React.MutableRefObject<Record<string, HTMLInputElement | null>>;
@@ -82,18 +88,26 @@ const StudentRow = React.memo(({
           {(student.avgGrade || 0).toFixed(1)}
         </span>
       </td>
-      <td className="px-6 py-3 text-center">
+      <td className="px-6 py-3 text-center" onClick={() => { if (disabled) onBlockedClick?.(); }}>
         <input
           type="text"
           inputMode="decimal"
           placeholder="—"
           value={val}
-          onChange={e => onGradeChange(student.id, e.target.value)}
+          disabled={disabled}
+          readOnly={disabled}
+          onChange={e => {
+            if (disabled) {
+              onBlockedClick?.();
+              return;
+            }
+            onGradeChange(student.id, e.target.value);
+          }}
           onKeyDown={e => onKeyDown(e, idx)}
           ref={el => {
             if (inputRefs) inputRefs.current[student.id] = el;
           }}
-          className={`w-20 h-11 border-2 rounded-xl text-center font-black text-base outline-none transition-all focus:scale-110 focus:shadow-lg ${
+          className={`w-20 h-11 border-2 rounded-xl text-center font-black text-base outline-none transition-all focus:scale-110 focus:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100 ${
             val !== "" && !isNaN(num)
               ? `${scoreColor(num)} border-current/30 focus:ring-2 focus:ring-current/30`
               : "border-outline-variant bg-surface-container-low focus:border-primary focus:ring-2 focus:ring-primary/20"
@@ -105,8 +119,10 @@ const StudentRow = React.memo(({
 });
 StudentRow.displayName = "StudentRow";
 
-export default function ActivityGrader({ course, subject, grade, externalSelection }: ActivityGraderProps) {
+export default function ActivityGrader({ course, subject, grade, externalSelection, onRequestUnlockView }: ActivityGraderProps) {
   const { myStudents, addGrade, addGradesBatch, updateSingleDetailedGrade, masterData } = useApp();
+  const isGradingLocked = isActivePeriodLocked(masterData);
+  const [showLockedModal, setShowLockedModal] = useState(false);
   const [targetCategory, setTargetCategory] = useState<"sb" | "sbh" | "sr" | "cv" | "aut" | "rec">("sbh");
   const [targetSlot, setTargetSlot] = useState(0);
 
@@ -414,8 +430,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
   }, [searchedStudents]);
 
   const handleSaveAll = async () => {
-    if (isActivePeriodLocked(masterData)) {
-      return alert("🔒 El período actual o el año escolar está cerrado. No se pueden modificar ni agregar calificaciones.");
+    if (isGradingLocked) {
+      setShowLockedModal(true);
+      return;
     }
     if (!activityTitle.trim()) {
       setTitleError(true);
@@ -499,8 +516,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
   };
 
   const handleSaveAndNext = async () => {
-    if (isActivePeriodLocked(masterData)) {
-      return alert("🔒 El período actual o el año escolar está cerrado. No se pueden modificar ni agregar calificaciones.");
+    if (isGradingLocked) {
+      setShowLockedModal(true);
+      return;
     }
     if (!activityTitle.trim()) {
       setTitleError(true);
@@ -623,14 +641,35 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
       </div>
 
       {/* Institutional Config Card */}
-      <div className="flex flex-col gap-5 bg-slate-50 p-5 md:p-8 rounded-[2.5rem] border border-slate-200 shadow-inner">
+      <div
+        className={`flex flex-col gap-5 bg-slate-50 p-5 md:p-8 rounded-[2.5rem] border border-slate-200 shadow-inner ${isGradingLocked ? "opacity-80" : ""}`}
+        onClick={() => { if (isGradingLocked) setShowLockedModal(true); }}
+      >
+        {isGradingLocked && (
+          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-rose-900">
+              <Lock size={16} className="text-rose-600 shrink-0" />
+              <span className="text-[10px] font-black uppercase tracking-wider">
+                Período cerrado · Campos bloqueados para evitar cambios accidentales
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); setShowLockedModal(true); }}
+              className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-[9px] font-black uppercase tracking-wider shrink-0 transition-all"
+            >
+              Desbloquear
+            </button>
+          </div>
+        )}
         {/* Past Activity Selection Dropdown */}
         <div className="space-y-2">
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Seleccionar Actividad (Nueva o Existente)</p>
           <select
             value={selectedActivityKey}
+            disabled={isGradingLocked}
             onChange={e => handleActivitySelection(e.target.value)}
-            className="w-full h-14 bg-white border border-outline-variant rounded-2xl px-5 font-black text-[10px] uppercase tracking-widest outline-none focus:ring-2 focus:ring-primary shadow-sm cursor-pointer"
+            className="w-full h-14 bg-white border border-outline-variant rounded-2xl px-5 font-black text-[10px] uppercase tracking-widest outline-none focus:ring-2 focus:ring-primary shadow-sm cursor-pointer disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
           >
             <option value="new">+ REGISTRAR NUEVA ACTIVIDAD (INGRESAR DETALLES)</option>
             {pastActivities.map(act => (
@@ -657,8 +696,11 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
               <input
                 ref={titleInputRef}
                 type="text"
+                disabled={isGradingLocked}
+                readOnly={isGradingLocked}
                 value={activityTitle}
                 onChange={e => {
+                  if (isGradingLocked) return;
                   const newTitle = e.target.value;
                   setActivityTitle(newTitle);
                   if (newTitle.trim()) setTitleError(false);
@@ -667,8 +709,8 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
                   }
                   saveDraftLocally(grades, newTitle);
                 }}
-                placeholder="Ej: Taller 1: Base de Datos, Quiz de Conceptos, Laboratorio..."
-                className={`w-full border-2 rounded-2xl px-5 py-4 text-xs sm:text-sm font-black uppercase outline-none shadow-sm bg-white text-on-surface cursor-text transition-all ${
+                placeholder={isGradingLocked ? "Período cerrado (solo lectura)" : "Ej: Taller 1: Base de Datos, Quiz de Conceptos, Laboratorio..."}
+                className={`w-full border-2 rounded-2xl px-5 py-4 text-xs sm:text-sm font-black uppercase outline-none shadow-sm bg-white text-on-surface cursor-text transition-all disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${
                   titleError || !activityTitle.trim()
                     ? "border-amber-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 bg-amber-50/20"
                     : "border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20"
@@ -684,13 +726,15 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
                 <button
                   key={chip}
                   type="button"
+                  disabled={isGradingLocked}
                   onClick={() => {
+                    if (isGradingLocked) return;
                     const updated = activityTitle ? `${chip} ${activityTitle.replace(/^(Taller|Quiz|Práctica de BD|Guía|Evaluación|Participación):\s*/i, '')}` : `${chip} `;
                     setActivityTitle(updated);
                     setTitleError(false);
                     titleInputRef.current?.focus();
                   }}
-                  className="px-2 py-0.5 bg-white hover:bg-primary hover:text-white border border-slate-200 text-slate-600 rounded-lg text-[8px] font-black uppercase transition-all shadow-2xs active:scale-95"
+                  className="px-2 py-0.5 bg-white hover:bg-primary hover:text-white border border-slate-200 text-slate-600 rounded-lg text-[8px] font-black uppercase transition-all shadow-2xs active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
                 >
                   + {chip}
                 </button>
@@ -704,9 +748,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
               <select
                 value={targetCategory}
                 onChange={e => setTargetCategory(e.target.value as any)}
-                disabled={selectedActivityKey !== "new"}
+                disabled={selectedActivityKey !== "new" || isGradingLocked}
                 className={`w-full h-14 border border-outline-variant rounded-2xl px-5 font-black text-[9px] sm:text-[10px] uppercase tracking-widest outline-none focus:ring-2 focus:ring-primary shadow-sm ${
-                  selectedActivityKey !== "new" ? "bg-slate-100 text-slate-500 cursor-not-allowed" : "bg-white"
+                  selectedActivityKey !== "new" || isGradingLocked ? "bg-slate-100 text-slate-500 cursor-not-allowed" : "bg-white"
                 }`}
               >
                 <option value="sb">SABER (30%) - EXÁMENES</option>
@@ -734,9 +778,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
               <select
                 value={targetSlot}
                 onChange={e => setTargetSlot(parseInt(e.target.value))}
-                disabled={selectedActivityKey !== "new"}
+                disabled={selectedActivityKey !== "new" || isGradingLocked}
                 className={`w-full h-14 border-2 rounded-2xl px-5 font-black text-[10px] uppercase tracking-widest outline-none focus:ring-2 shadow-sm ${
-                  selectedActivityKey !== "new"
+                  selectedActivityKey !== "new" || isGradingLocked
                     ? "bg-slate-100 text-slate-500 cursor-not-allowed border-outline-variant"
                     : slotOccupied
                     ? "bg-amber-50 border-amber-300 text-amber-700 focus:ring-amber-200"
@@ -833,12 +877,22 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
             </span>
           </div>
           <button
-            onClick={handleSaveAll}
-            disabled={isSaving || gradedCount === 0 || isActivePeriodLocked(masterData)}
-            className="ml-4 px-6 py-2.5 bg-primary text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-105 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2"
+            onClick={() => {
+              if (isGradingLocked) {
+                setShowLockedModal(true);
+                return;
+              }
+              handleSaveAll();
+            }}
+            disabled={!isGradingLocked && (isSaving || gradedCount === 0)}
+            className={`ml-4 px-6 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg transition-all flex items-center gap-2 ${
+              isGradingLocked
+                ? "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20 cursor-pointer"
+                : "bg-primary text-white shadow-primary/20 hover:scale-105 disabled:opacity-40 disabled:pointer-events-none"
+            }`}
           >
-            {isActivePeriodLocked(masterData) ? <Lock size={14} /> : <Save size={14} />}
-            {isActivePeriodLocked(masterData) ? "Solo Lectura" : isSaving ? "Guardando…" : "Guardar Todo"}
+            {isGradingLocked ? <Lock size={14} /> : <Save size={14} />}
+            {isGradingLocked ? "Desbloquear Período" : isSaving ? "Guardando…" : "Guardar Todo"}
           </button>
         </div>
 
@@ -871,6 +925,8 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
                     val={val}
                     hasSaved={hasSaved}
                     hasDuplicate={hasDuplicate}
+                    disabled={isGradingLocked}
+                    onBlockedClick={() => setShowLockedModal(true)}
                     onGradeChange={handleGradeChange}
                     onKeyDown={handleKeyDown}
                     inputRefs={inputRefs}
@@ -983,15 +1039,18 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
               <input
                 type="number"
                 step="0.1" min="0" max="5"
+                disabled={isGradingLocked}
+                readOnly={isGradingLocked}
                 value={indivScore}
-                onChange={e => setIndivScore(e.target.value)}
+                onChange={e => { if (!isGradingLocked) setIndivScore(e.target.value); }}
+                onClick={() => { if (isGradingLocked) setShowLockedModal(true); }}
                 onKeyDown={e => {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     handleSaveAndNext();
                   }
                 }}
-                className={`w-40 h-20 border-4 rounded-3xl text-center text-5xl font-black outline-none transition-all focus:scale-105 ${scoreConf}`}
+                className={`w-40 h-20 border-4 rounded-3xl text-center text-5xl font-black outline-none transition-all focus:scale-105 disabled:opacity-60 disabled:cursor-not-allowed ${scoreConf}`}
               />
               {/* Progress bar */}
               <div className="w-full h-3 bg-surface-container rounded-full overflow-hidden">
@@ -1006,9 +1065,10 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
             <input
               type="range"
               min="0" max="5" step="0.1"
+              disabled={isGradingLocked}
               value={indivScore}
-              onChange={e => setIndivScore(parseFloat(e.target.value).toFixed(1))}
-              className="w-full accent-primary h-2 cursor-pointer"
+              onChange={e => { if (!isGradingLocked) setIndivScore(parseFloat(e.target.value).toFixed(1)); }}
+              className="w-full accent-primary h-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             />
 
             {/* Quick buttons */}
@@ -1016,8 +1076,9 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
               {QUICK_SCORES.map(s => (
                 <button
                   key={s}
-                  onClick={() => setIndivScore(s.toFixed(1))}
-                  className={`py-2.5 rounded-xl text-[10px] font-black uppercase border-2 transition-all hover:scale-105 ${
+                  disabled={isGradingLocked}
+                  onClick={() => { if (!isGradingLocked) setIndivScore(s.toFixed(1)); }}
+                  className={`py-2.5 rounded-xl text-[10px] font-black uppercase border-2 transition-all hover:scale-105 disabled:opacity-40 disabled:pointer-events-none ${
                     parseFloat(indivScore) === s ? `${scoreColor(s)} border-current/40 scale-105` : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-primary hover:text-primary"
                   }`}
                 >
@@ -1044,10 +1105,16 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
           <div className="flex gap-3">
             <button
               onClick={handleSaveAndNext}
-              disabled={indivSaving || !activityTitle.trim()}
-              className="flex-1 py-5 bg-primary text-white rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-2xl shadow-primary/30 hover:scale-[1.02] transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-3"
+              disabled={!isGradingLocked && (indivSaving || !activityTitle.trim())}
+              className={`flex-1 py-5 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-2xl transition-all flex items-center justify-center gap-3 ${
+                isGradingLocked
+                  ? "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/25"
+                  : "bg-primary text-white shadow-primary/30 hover:scale-[1.02] disabled:opacity-40 disabled:pointer-events-none"
+              }`}
             >
-              {indivSaving ? (
+              {isGradingLocked ? (
+                <><Lock size={18} /> Período Cerrado · Ir a Desbloquear</>
+              ) : indivSaving ? (
                 <span className="animate-pulse">Guardando…</span>
               ) : currentIdx < totalSearched - 1 ? (
                 <><Save size={18} /> Guardar y Siguiente <ChevronRight size={18} /></>
@@ -1068,6 +1135,12 @@ export default function ActivityGrader({ course, subject, grade, externalSelecti
           <p className="text-xs font-black uppercase tracking-widest">Sin estudiantes que coincidan con el filtro</p>
         </div>
       )}
+      <PeriodLockedModal
+        isOpen={showLockedModal}
+        onClose={() => setShowLockedModal(false)}
+        periodId={getActivePeriod()}
+        onGoToGradebook={onRequestUnlockView}
+      />
     </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, Sparkles, Pencil } from "lucide-react";
+import Image from "next/image";
 
 const DIDACTIC_QUOTES = [
   "Tejiendo saberes ancestrales con los hilos de los mayores Awá...",
@@ -14,7 +14,7 @@ const DIDACTIC_QUOTES = [
   "Organizando las bitácoras de nivelación (¡nadie se queda atrás hoy!)..."
 ];
 
-export default function DidacticLoader({ size = 48, showSubtitle = true }: { size?: number; showSubtitle?: boolean }) {
+export default function DidacticLoader({ showSubtitle = true }: { size?: number; showSubtitle?: boolean }) {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [visible, setVisible] = useState(true);
 
@@ -33,20 +33,13 @@ export default function DidacticLoader({ size = 48, showSubtitle = true }: { siz
 
   return (
     <div className="flex flex-col items-center justify-center p-8 text-center space-y-6 max-w-sm mx-auto">
-      {/* Dynamic Animated Spinner */}
+      {/* Dynamic Animated Logo Spinner */}
       <div className="relative flex items-center justify-center w-24 h-24">
-        {/* Glowing orbit circles */}
-        <div className="absolute inset-0 border-4 border-dashed border-amber-400/30 rounded-full animate-[spin_12s_linear_infinite]" />
-        <div className="absolute inset-2 border-4 border-dashed border-primary/20 rounded-full animate-[spin_8s_linear_infinite_reverse]" />
-        <div className="absolute inset-4 border-2 border-dotted border-emerald-400/30 rounded-full animate-[spin_6s_linear_infinite]" />
-        
-        {/* Core floating educational symbol */}
-        <div className="w-16 h-16 bg-gradient-to-tr from-primary to-amber-500 rounded-[2rem] flex items-center justify-center shadow-xl shadow-primary/20 animate-bounce relative z-10">
-          <BookOpen size={size / 1.6} className="text-white animate-pulse" />
-          
-          {/* Micro floating icons */}
-          <Sparkles size={16} className="absolute -top-1 -right-1 text-yellow-300 animate-ping" />
-          <Pencil size={12} className="absolute -bottom-1 -left-1 text-white animate-pulse" />
+        <div className="absolute inset-0 rounded-full bg-primary/10 animate-ping" style={{ animationDuration: "2.4s" }} />
+        <div className="absolute inset-0 border-[3px] border-transparent border-t-primary border-r-amber-500 rounded-full animate-spin" style={{ animationDuration: "1.4s" }} />
+        <div className="absolute inset-2 border-2 border-transparent border-b-emerald-500 border-l-sky-500 rounded-full animate-spin" style={{ animationDuration: "2.2s", animationDirection: "reverse" }} />
+        <div className="w-16 h-16 bg-white rounded-2xl border border-slate-100 flex items-center justify-center p-2 shadow-xl relative z-10">
+          <Image src="/logo.png" alt="Logo IETABA" width={64} height={64} className="w-full h-full object-contain animate-pulse" priority />
         </div>
       </div>
 

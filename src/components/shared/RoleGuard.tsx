@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import Image from "next/image";
+import BrandLoader from "@/components/shared/BrandLoader";
 import { useApp } from "@/context/AppContext";
 import {
   Loader2, ShieldX, ShieldCheck, LogOut,
@@ -134,13 +134,12 @@ export default function RoleGuard({ children, allowedRoles }: RoleGuardProps) {
     return (
       <div style={{ minHeight: "100vh", background: D.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 64, height: 64, borderRadius: 18, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.2)", position: "relative" }}>
-            <Image src="/logo.png" alt="Logo" fill sizes="(max-width: 64px) 100vw, 64px" style={{ objectFit: "contain", padding: "10%" }} priority />
-          </div>
-          <Loader2 size={22} className="animate-spin" style={{ color: D.primaryLight }} />
-          <p style={{ color: D.textFaint, fontSize: 10, fontWeight: 700, letterSpacing: "0.3em", textTransform: "uppercase" }}>
-            {retryStatus === "checking" ? "Verificando red..." : "Verificando sesión..."}
-          </p>
+          <BrandLoader
+            dark
+            compact
+            label={retryStatus === "checking" ? "Verificando red..." : "Verificando sesión..."}
+            sublabel="Conectando tu entorno institucional..."
+          />
           
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
             {retryStatus === "offline" ? (

@@ -141,6 +141,10 @@ function LiveClassPageContent() {
         const actualCurso = parts.length > 1 ? parts[1] : urlCurso;
         setSelectedCurso(actualCurso);
       }
+
+      if (searchParams.get("view") === "gradebook") {
+        setViewMode("gradebook");
+      }
       
       setInitialSyncDone(true);
     }
@@ -368,6 +372,7 @@ function LiveClassPageContent() {
                 subjectId={selectedSubject}
                 grade={selectedGrado}
                 course={selectedCurso}
+                onRequestUnlockView={() => setViewMode("gradebook")}
                 onSelectCourse={(g, c) => {
                   setSelectedGrado(g);
                   setSelectedCurso(c);
@@ -398,6 +403,7 @@ function LiveClassPageContent() {
                   course={selectedCurso}
                   grade={selectedGrado}
                   externalSelection={selectedActivityForGrading}
+                  onRequestUnlockView={() => setViewMode("gradebook")}
                 />
               </div>
             </div>

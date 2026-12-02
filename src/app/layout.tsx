@@ -16,6 +16,7 @@ const outfit = Outfit({
 import { AppProvider } from "@/context/AppContext";
 import OfflineToast from "@/components/shared/OfflineToast";
 import DeferredHelpChatbot from "@/components/help/DeferredHelpChatbot";
+import NavigationLoaderOverlay from "@/components/shared/NavigationLoaderOverlay";
 
 // ── Versión e institución — importadas, nunca quemadas ──────────────────────
 import pkg from "../../package.json";
@@ -56,6 +57,7 @@ export default function RootLayout({
     <html lang="es" className={`antialiased ${jakarta.variable} ${outfit.variable}`} suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-background text-on-background font-sans overflow-x-clip w-full max-w-full">
         <AppProvider>
+          <NavigationLoaderOverlay />
           {children}
           <OfflineToast />
           <DeferredHelpChatbot />

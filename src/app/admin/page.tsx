@@ -551,7 +551,7 @@ export default function AdminPage() {
           <div className="lg:col-span-9 space-y-10 animate-fade-in-up">
             {activeTab === "stats" ? (
               <div className="space-y-8">
-                <div className="bg-white rounded-[2.5rem] p-6 md:p-8 shadow-xl border border-outline-variant/30 space-y-5">
+                <div id="control-periodos" className="bg-white rounded-[2.5rem] p-6 md:p-8 shadow-xl border border-outline-variant/30 space-y-5 scroll-mt-24">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div>
                       <h3 className="text-sm font-black uppercase tracking-widest text-on-surface flex items-center gap-2">

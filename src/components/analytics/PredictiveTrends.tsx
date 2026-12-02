@@ -89,10 +89,12 @@ export default function PredictiveTrends() {
   };
 
   useEffect(() => {
-    if (masterData?.activePeriod) {
+    if (masterData?.periodStatus?.p3 === "closed") {
+      setSelectedPeriod("acumulado");
+    } else if (masterData?.activePeriod) {
       setSelectedPeriod(masterData.activePeriod);
     }
-  }, [masterData?.activePeriod]);
+  }, [masterData?.activePeriod, masterData?.periodStatus?.p3]);
 
   useEffect(() => {
     setMounted(true);
@@ -544,7 +546,7 @@ export default function PredictiveTrends() {
             <option value="p1">1° Periodo (Maza)</option>
             <option value="p2">2° Periodo (Pas)</option>
             <option value="p3">3° Periodo (Kutña)</option>
-            <option value="acumulado">Promedio Acumulado</option>
+            <option value="acumulado">Periodo Final (P1 - P3)</option>
           </select>
 
           <select

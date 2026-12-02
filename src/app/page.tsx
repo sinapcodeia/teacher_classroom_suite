@@ -4,12 +4,13 @@ import { useState, useMemo, useEffect } from "react";
 import TopAppBar from "@/components/layout/TopAppBar";
 import BottomNavBar from "@/components/layout/BottomNavBar";
 import RoleGuard from "@/components/shared/RoleGuard";
+import BrandLoader from "@/components/shared/BrandLoader";
 import { useApp } from "@/context/AppContext";
 import {
   Users, BookOpen, ArrowRight, TrendingUp,
   ShieldCheck, Zap, BarChart3, Clock,
   CheckCircle2, AlertCircle, Activity, AlertTriangle, FileText,
-  Trophy, CalendarDays, UploadCloud, Filter, Loader2, Eye, Printer, X
+  Trophy, CalendarDays, UploadCloud, Filter, Eye, Printer, X
 } from "lucide-react";
 import Link from "next/link";
 import nextDynamic from "next/dynamic";
@@ -143,6 +144,20 @@ export default function Home() {
   const [rankingScope, setRankingScope] = useState<RankingScope>(
     () => (normalizePeriodId(masterData.activePeriod) || "final") as RankingScope
   );
+  const [reportPeriod, setReportPeriod] = useState<string>(
+    () => (masterData.periodStatus?.p3 === "closed" ? "final" : masterData.activePeriod || "p3")
+  );
+
+  useEffect(() => {
+    if (masterData.periodStatus?.p3 === "closed") {
+      setReportPeriod("final");
+      setRankingScope("final");
+    } else if (masterData.activePeriod) {
+      setReportPeriod(masterData.activePeriod);
+      const norm = normalizePeriodId(masterData.activePeriod);
+      if (norm) setRankingScope(norm);
+    }
+  }, [masterData.activePeriod, masterData.periodStatus?.p3]);
   const dashboardRankings = useMemo(() => calculateGroupRankings(
     filteredDashboardStudents.filter(s => s.isActive !== false),
     {
@@ -239,9 +254,11 @@ export default function Home() {
   }, []);
 
   if (!mounted) return (
-    <div className="min-h-screen bg-surface-container-lowest flex items-center justify-center">
-      <Loader2 className="w-12 h-12 text-primary animate-spin" />
-    </div>
+    <BrandLoader
+      fullScreen
+      label="Cargando Panel Principal"
+      sublabel="Sincronizando indicadores y datos del período..."
+    />
   );
 
   return (
@@ -397,16 +414,21 @@ export default function Home() {
                  </div>
                  
                  <div className="flex flex-wrap w-full md:w-auto items-center gap-2 sm:gap-3">
-                    <select id="reportPeriodSelect" className="flex-1 md:flex-none h-14 bg-white border-2 border-indigo-50 rounded-2xl px-6 text-[11px] font-black uppercase tracking-widest text-indigo-900 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all cursor-pointer shadow-sm">
+                    <select
+                      id="reportPeriodSelect"
+                      value={reportPeriod}
+                      onChange={(e) => setReportPeriod(e.target.value)}
+                      className="flex-1 md:flex-none h-14 bg-white border-2 border-indigo-50 rounded-2xl px-6 text-[11px] font-black uppercase tracking-widest text-indigo-900 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all cursor-pointer shadow-sm"
+                    >
                       <option value="p1">Periodo 1</option>
                       <option value="p2">Periodo 2</option>
                       <option value="p3">Periodo 3</option>
+                      <option value="final">Periodo Final (P1 - P3)</option>
                     </select>
                     
                     <button
                       onClick={async () => {
-                        const p = (document.getElementById('reportPeriodSelect') as HTMLSelectElement).value;
-                        const modMaster = { ...masterData, activePeriod: p };
+                        const modMaster = { ...masterData, activePeriod: reportPeriod };
                         const { printExecutiveReport } = await import("@/lib/printService");
                         printExecutiveReport(students, profile, modMaster);
                       }}
@@ -419,8 +441,7 @@ export default function Home() {
                     
                     <button
                       onClick={async () => {
-                        const p = (document.getElementById('reportPeriodSelect') as HTMLSelectElement).value;
-                        const modMaster = { ...masterData, activePeriod: p };
+                        const modMaster = { ...masterData, activePeriod: reportPeriod };
                         const { printAnalyticsReport } = await import("@/lib/printService");
                         printAnalyticsReport(students, profile, modMaster);
                       }}
