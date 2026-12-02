@@ -1,8 +1,8 @@
-# Manual Oficial de Usuario — EduManager Premium Suite v2.17.0
+# Manual Oficial de Usuario — EduManager Premium Suite v2.18.0
 
 **Institución Educativa Indígena Técnica Agroambiental Bilingüe Awá (`IETABA`)**  
 Resguardo Awá Katsa Su · El Diviso · Barbacoas, Nariño · Adscrita a UNIPA  
-**Versión de software documentada:** `v2.17.0` · **Asistente integrado:** `EduAwá`
+**Versión de software documentada:** `v2.18.0` · **Asistente integrado:** `EduAwá`
 
 ---
 
@@ -132,7 +132,7 @@ Ubicación: `/clase-en-vivo`.
 ### 5.3 Modo Planilla / Gradebook (`gradebook`) y Cierre Seguro
 - Descarga la **Planilla Oficial SIEEE (.xlsx)** del curso (prellenada con tus estudiantes y notas actuales, incluyendo `REC`) o el formato ejemplo.
 - Importa planillas completadas bajo validación **"Todo o Nada"** con vista previa de aprobados/riesgo antes de consolidar en `p1`, `p2` o `p3`.
-- **Cerrar Período:** activa el **Modal de Seguridad Académica** con 3 casillas obligatorias de verificación para bloquear modificaciones accidentales del período.
+- **Cerrar Período y Bloqueo Anual (`p3`):** activa el **Modal de Seguridad Académica** con 3 casillas obligatorias de verificación. Al cerrar el **Período Final (`p3`)** o un período activo, el sistema entra automáticamente en **Modo Solo Lectura** en `/clase-en-vivo` (asistencia, calificador, notas de sesión) y `/reportes/calificaciones` (celdas e importación bloqueadas), manteniendo activas las exportaciones, boletines y SAPRED. Solo **Rectoría o Coordinación** pueden reabrir un período cerrado desde `/admin` → **Control de Períodos Académicos**.
 
 ---
 
@@ -242,6 +242,7 @@ Acceso exclusivo para **`RECTOR`**, **`COORDINADOR`** y **`SuperAdmin`**:
   - **Copiloto de Lecciones IA:** genera desarrollo de clase, taller de aplicación, actividad lúdica y evaluación listas para imprimir.
   - **Adaptación Curricular PIAR:** flexibiliza objetivos para ritmo lento, limitación visual/auditiva o bilingüismo Awapit–Español.
   - **Lecturas del Tejido & Radar de Competencias:** material de comprensión y balance ancestral/agroambiental/universal.
+  - **Generar Conceptos (Lenguaje Humanizado Awá):** genera conceptos puntuales y editables por **grado, materia, tejido y período** (`Maza T+T`, `Pas T+T`, `Kutña T+T`) para las 4 valoraciones oficiales (**`Kuisha Wari`**, **`Wari`**, **`Pichin Wai`**, **`Makas Wai`**), con copia rápida, impresión y asignación sugerida por estudiante.
   - **Importador de Tejidos (.xlsx):** carga planes curriculares bajo Regla "Todo o Nada".
 
 ---
@@ -250,6 +251,7 @@ Acceso exclusivo para **`RECTOR`**, **`COORDINADOR`** y **`SuperAdmin`**:
 
 - **Horario (`/horario` y `/configuracion`):** visualiza tus bloques de lunes a viernes, descarga la **plantilla Excel de 30 franjas** (excluye automáticamente el descanso oficial `10:30 – 11:00`) e importa tu malla. Antes de guardar, el sistema verifica en Firestore (`verifyScheduleCollisionsInFirestore`) que no haya otro docente en el mismo salón y franja horaria.
 - **Agenda Escolar (`/agenda`):** organiza compromisos como **Tarea (`TASK`)**, **Sin Clase (`NO_CLASS`)** o **Nota General (`GENERAL`)** en vistas **Línea de Tiempo**, **Tablero Kanban** y **Semanal**, con selección múltiple para acciones por lotes.
+- **Impresión Semanal de Asistencia y Listados (`/configuracion` → Impresión):** genera **Planillas Semanales de Asistencia (Lunes a Viernes con fechas exactas)** filtradas en cascada por **Grado → Curso → Materia + Semana** (`<input type="week">`), adaptándose automáticamente tanto al modo de **un solo docente** (con o sin horario) como al modo **institucional**.
 - **Respaldo Local (`/configuracion`):** exporta una copia local de seguridad de tus datos mediante `DatabaseBackup`.
 
 ---
