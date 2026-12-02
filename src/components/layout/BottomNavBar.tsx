@@ -20,7 +20,7 @@ export default function BottomNavBar() {
   ].filter(item => !(profile.isSuperAdmin && item.hideForSuper));
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-slate-200 flex items-center justify-around h-16 px-1 z-40 shadow-xl select-none print:hidden no-print">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 border-t border-slate-200 flex items-center justify-around h-16 px-1 z-40 shadow-lg select-none print:hidden no-print">
       {navItems.map((item) => {
         const isActive = pathname === item.path;
         return (

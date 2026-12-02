@@ -90,9 +90,16 @@
 /* ── Base ─────────────────────────────────────────────────── */
 @layer base {
   * { @apply border-outline-variant/30; }
-  html, body {
-    overflow-x: hidden;
+  html {
+    overflow-x: clip;
     max-width: 100%;
+    touch-action: manipulation;
+  }
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+    touch-action: manipulation;
+    -webkit-overflow-scrolling: touch;
   }
   /* Escala proporcional para proyectores (1024x768, 1280x720) y PWA instalada */
   @media screen and (max-width: 1366px), screen and (max-height: 820px) {

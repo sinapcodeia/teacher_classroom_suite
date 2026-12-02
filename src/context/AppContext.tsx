@@ -1046,7 +1046,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (firestoreStudents.length > 0 || !snap.metadata.fromCache) {
             setStudents(firestoreStudents);
             if (typeof window !== "undefined") {
-              try { localStorage.setItem("edu_students", JSON.stringify(firestoreStudents)); } catch (_) {}
+              const win = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+              const persistStudents = () => {
+                try { localStorage.setItem("edu_students", JSON.stringify(firestoreStudents)); } catch (_) {}
+              };
+              if (typeof win.requestIdleCallback === "function") {
+                win.requestIdleCallback(persistStudents, { timeout: 1500 });
+              } else {
+                setTimeout(persistStudents, 350);
+              }
             }
           }
           setStudentsLoading(false);

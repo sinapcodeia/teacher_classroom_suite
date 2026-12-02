@@ -737,7 +737,7 @@ export default function GradesReportPage() {
 
   return (
     <RoleGuard allowedRoles={["RECTOR", "COORDINADOR", "BIENESTAR", "DOCENTE"]}>
-      <div className="min-h-screen bg-surface-container-lowest p-2 sm:p-4 lg:p-6 font-inter antialiased overflow-x-hidden">
+      <div className="min-h-screen bg-surface-container-lowest p-2 sm:p-4 lg:p-6 font-inter antialiased overflow-x-clip">
       <div className="max-w-[1280px] mx-auto mb-4 sm:mb-6 flex flex-col lg:flex-row justify-between items-stretch lg:items-center bg-white p-3 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl shadow-xl border border-outline-variant/30 print:hidden gap-3 sm:gap-4">
         <div className="flex items-center gap-4">
           <Link href="/estudiantes" className="p-3 hover:bg-surface-container-low rounded-2xl transition-all">

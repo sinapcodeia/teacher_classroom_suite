@@ -122,7 +122,7 @@ export default function TopAppBar() {
       <header
         className={`fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300 border-b print:hidden no-print ${
           scrolled
-            ? "bg-white/90 backdrop-blur-xl border-outline-variant/30 shadow-md"
+            ? "bg-white/95 md:bg-white/90 md:backdrop-blur-xl border-outline-variant/30 shadow-md"
             : "bg-white border-outline-variant/10"
         } flex items-center px-3 sm:px-4 md:px-8 gap-2 sm:gap-4`}
       >

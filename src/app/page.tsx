@@ -247,12 +247,12 @@ export default function Home() {
   return (
     <RoleGuard>
       <div
-        className="flex flex-col min-h-screen w-full max-w-full overflow-x-hidden"
+        className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip"
         style={{ background: "linear-gradient(160deg, #f8faff 0%, #eef2ff 50%, #f0f7ff 100%)" }}
       >
         <TopAppBar />
 
-        <main className="pt-20 pb-32 px-3 sm:px-4 md:px-8 max-w-7xl mx-auto w-full max-w-full min-w-0 overflow-x-hidden">
+        <main className="pt-20 pb-32 px-3 sm:px-4 md:px-8 max-w-7xl mx-auto w-full max-w-full min-w-0 overflow-x-clip">
 
           {/* ── HERO HEADER ── */}
           <section className="mt-8 mb-10">

@@ -15,7 +15,7 @@ const outfit = Outfit({
 });
 import { AppProvider } from "@/context/AppContext";
 import OfflineToast from "@/components/shared/OfflineToast";
-import HelpChatbot from "@/components/help/HelpChatbot";
+import DeferredHelpChatbot from "@/components/help/DeferredHelpChatbot";
 
 // ── Versión e institución — importadas, nunca quemadas ──────────────────────
 import pkg from "../../package.json";
@@ -53,12 +53,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`h-full antialiased ${jakarta.variable} ${outfit.variable}`} suppressHydrationWarning>
-      <body className="min-h-full flex flex-col bg-background text-on-background font-sans overflow-x-hidden w-full max-w-full">
+    <html lang="es" className={`antialiased ${jakarta.variable} ${outfit.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen flex flex-col bg-background text-on-background font-sans overflow-x-clip w-full max-w-full">
         <AppProvider>
           {children}
           <OfflineToast />
-          <HelpChatbot />
+          <DeferredHelpChatbot />
         </AppProvider>
       </body>
     </html>
